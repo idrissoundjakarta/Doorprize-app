@@ -18,7 +18,7 @@
 
 ## 2. Arah produk
 
-- **Brand sendiri.** Nama produk belum ditentukan, jadi nama repo `doorprize-app` sementara.
+- **Brand sendiri: Undi.** Nama produk yang sudah disetujui Founder adalah **Undi**, dengan penulisan `Undi`. Gunakan nama ini untuk menyebut produk dalam dokumentasi, brief, dan perubahan branding berikutnya. Nama repo `Doorprize-app` dan URL prototipe tetap. Handle Instagram belum diputuskan.
 - **Pengguna:** EO atau PIC perusahaan menyiapkan dan menjalankan undian sendiri. Ke depan, produk ini juga bisa dijual sebagai add-on layanan event bersama operator.
 - **Model bisnis belum diputuskan.** Hipotesis awalnya: bayar per event untuk PIC corporate, langganan untuk EO/agency, versi gratis dengan watermark untuk akuisisi. Belum perlu dikerjakan di MVP.
 - **Fokus saat ini:** engine dan flow show visual. Akun, pembayaran, dan multi-event menyusul.
