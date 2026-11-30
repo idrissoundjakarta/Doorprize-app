@@ -5,7 +5,7 @@ import type { ShowState } from "@/engine/types";
  * Jendela operator memegang engine & data; jendela show hanya menampilkan
  * dan meneruskan tombol keyboard/clicker.
  */
-export type Command = "next" | "back" | "hangus" | "blank";
+export type Command = "next" | "back" | "hangus" | "blank" | "mute";
 
 export type Message =
   | { t: "state"; state: ShowState; hangusArmed: boolean }

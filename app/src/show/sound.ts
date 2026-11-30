@@ -8,6 +8,15 @@
  */
 let ctx: AudioContext | null = null;
 let bus: { dry: GainNode; wet: GainNode } | null = null;
+let master: GainNode | null = null;
+let volume = 0.8;
+
+/** Atur volume semua suara (0 = senyap). Berlaku langsung, termasuk suara yang sedang berbunyi. */
+export function setVolume(v: number): void {
+  volume = Math.max(0, Math.min(1, v));
+  const c = ctx;
+  if (master && c) master.gain.setTargetAtTime(volume * 1.4, c.currentTime, 0.03);
+}
 
 function ac(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -30,8 +39,8 @@ function out(c: AudioContext): { dry: GainNode; wet: GainNode } {
   comp.ratio.value = 4;
   comp.attack.value = 0.004;
   comp.release.value = 0.2;
-  const master = c.createGain();
-  master.gain.value = 1.15;
+  master = c.createGain();
+  master.gain.value = volume * 1.4;
   comp.connect(master).connect(c.destination);
 
   // Gema ruangan: impulse noise yang meluruh (±2,2 dtk), stereo.
@@ -61,7 +70,7 @@ export function unlockAudio(): void {
 
 function ready(): AudioContext | null {
   const c = ac();
-  return c && c.state === "running" ? c : null;
+  return c && c.state === "running" && volume > 0 ? c : null;
 }
 
 /** Sambungkan sumber ke jalur keluaran, dengan porsi gema `wet` (0..1) dan posisi kiri-kanan `pan`. */

@@ -3,13 +3,14 @@
 import { useEffect, useRef } from "react";
 import type { ShowState } from "@/engine/types";
 import { isLightPalette } from "@/lib/color";
+import { useLowQuality } from "@/lib/perf";
 
 /** Podium 3D + sorot lampu di belakang foto hadiah (adegan Showcase). */
 export function Podium3D({ state, grand }: { state: ShowState; grand: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const pal = state.settings.theme.palette;
   const light = isLightPalette(pal);
-  const hemat = state.settings.theme.quality === "hemat";
+  const hemat = useLowQuality(state.settings.theme);
   const { sceneAt } = state;
   useEffect(() => {
     let alive = true, raf = 0, dispose = () => {};

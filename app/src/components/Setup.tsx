@@ -286,7 +286,19 @@ function StepTampilan({ st, setTheme }: { st: Settings; setTheme: (p: Partial<Th
           <label className="f">Font nomor & nama<select className="field" value={th.fontBody} onChange={(e) => setTheme({ fontBody: e.target.value })} style={{ fontFamily: th.fontBody, fontSize: 16, fontWeight: 700 }}>{FONTS.filter((f) => f.kind === "sans").map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
         </div>
         <label className="f">Peredup background · {Math.round(th.dim * 100)}%<input type="range" min={0} max={0.8} step={0.05} value={th.dim} onChange={(e) => setTheme({ dim: +e.target.value })} /></label>
-        <Toggle on={th.quality === "hemat"} onChange={(v) => setTheme({ quality: v ? "hemat" : "tinggi" })} label="Mode hemat (untuk laptop yang kurang kuat)" />
+        <div className="lbl" style={{ marginTop: 4 }}>Kualitas efek</div>
+        <div className="seg g" style={{ alignSelf: "start" }}>
+          <button className={th.quality === "otomatis" ? "on" : ""} onClick={() => setTheme({ quality: "otomatis" })}>Otomatis</button>
+          <button className={th.quality === "tinggi" ? "on" : ""} onClick={() => setTheme({ quality: "tinggi" })}>Selalu tinggi</button>
+          <button className={th.quality === "hemat" ? "on" : ""} onClick={() => setTheme({ quality: "hemat" })}>Selalu hemat</button>
+        </div>
+        <div className="small muted" style={{ lineHeight: 1.6 }}>
+          {th.quality === "otomatis"
+            ? "Disarankan. Mulai dengan efek penuh; kalau laptop terlihat berat (animasi patah-patah), efek 3D, confetti, dan background otomatis diringankan."
+            : th.quality === "tinggi"
+              ? "Efek selalu penuh. Pilih ini hanya kalau laptop sudah dicoba lancar saat gladi."
+              : "Efek selalu ringan, untuk laptop lama atau kalau ingin paling aman."}
+        </div>
       </div>
     </>
   );
@@ -402,12 +414,14 @@ function StepPeserta({ participants, setParticipants, toast }: { participants: P
   const [rows, setRows] = useState<string[][] | null>(null);
   const [fileName, setFileName] = useState("");
   const [header, setHeader] = useState(true);
+  const [pad, setPad] = useState(0);
   const [map, setMap] = useState({ number: 0, name: 1, info: 2 });
 
   const load = (r: string[][], name: string) => {
     const cleaned = r.filter((x) => x.some((c) => String(c ?? "").trim()));
     setRows(cleaned);
     setFileName(name);
+    setPad(0);
     const first = cleaned[0] ?? [];
     setHeader(first.length > 0 && !/^\d+$/.test(String(first[0]).trim()));
     const cols = Math.max(...cleaned.slice(0, 20).map((x) => x.length));
@@ -419,7 +433,7 @@ function StepPeserta({ participants, setParticipants, toast }: { participants: P
     if (f) load(await readSpreadsheet(f), f.name);
   };
 
-  const result = useMemo(() => (rows ? parseRows(header ? rows.slice(1) : rows, map) : null), [rows, header, map]);
+  const result = useMemo(() => (rows ? parseRows(header ? rows.slice(1) : rows, map, { pad }) : null), [rows, header, map, pad]);
   const headers = rows ? (header ? rows[0] : rows[0].map((_, i) => `Kolom ${String.fromCharCode(65 + i)}`)) : [];
   const colCount = rows ? Math.max(...rows.slice(0, 20).map((r) => r.length)) : 0;
   const colOpts = Array.from({ length: colCount }, (_, i) => ({ i, label: `${String.fromCharCode(65 + i)} · ${headers[i] ?? ""}` }));
@@ -476,18 +490,47 @@ function StepPeserta({ participants, setParticipants, toast }: { participants: P
             <thead><tr><th>Nomor</th><th>Nama</th><th>Info</th><th /></tr></thead>
             <tbody>
               {result.preview.map((r, i) => (
-                <tr key={i} className={r.flag === "dup" ? "warn" : ""}>
+                <tr key={i} className={r.flag && r.flag !== "long" && r.flag !== "name" ? "warn" : ""}>
                   <td><b>{r.number}</b></td><td>{r.name}</td><td className="muted">{r.info}</td>
-                  <td style={{ textAlign: "right" }}>{r.flag === "dup" ? <span className="chip c-warn">! Duplikat</span> : r.flag === "long" ? <span className="chip c-info">i Disingkat di layar</span> : null}</td>
+                  <td style={{ textAlign: "right" }}>
+                    {r.flag === "dup" ? <span className="chip c-warn">! Duplikat</span>
+                      : r.flag === "sci" ? <span className="chip c-dng">✕ Nomor rusak</span>
+                      : r.flag === "short" ? <span className="chip c-warn">! 0 di depan hilang?</span>
+                      : r.flag === "name" ? <span className="chip c-info">i Nama sama</span>
+                      : r.flag === "long" ? <span className="chip c-info">i Disingkat di layar</span> : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {result.sci > 0 && (
+            <div className="row wrap" style={{ padding: 14, borderRadius: 14, background: "var(--dng-bg)", color: "var(--dng-t)", gap: 10 }}>
+              <b>✕</b>
+              <div className="grow" style={{ minWidth: 220 }}>
+                <b>{result.sci} nomor rusak karena format Excel</b> (mis. 1,23E+11)
+                <div className="small" style={{ opacity: 0.9 }}>Excel mengubah nomor panjang jadi format ilmiah, jadi angka aslinya sudah hilang. Di Excel, ubah format kolom nomor menjadi <b>Text</b>, ketik/paste ulang nomornya, lalu upload lagi.</div>
+              </div>
+            </div>
+          )}
+          {(result.short > 0 || pad > 0) && (
+            <div className="row wrap" style={{ padding: 14, borderRadius: 14, background: pad ? "var(--go-bg)" : "var(--warn-bg)", color: pad ? "var(--go-t)" : "var(--warn-t)", gap: 10 }}>
+              <b>{pad ? "✓" : "!"}</b>
+              <div className="grow" style={{ minWidth: 220 }}>
+                {pad ? (
+                  <><b>Nomor disamakan jadi {pad} digit</b><div className="small" style={{ opacity: 0.9 }}>Angka 0 ditambahkan di depan nomor yang lebih pendek (mis. 7 → {"7".padStart(pad, "0")}).</div></>
+                ) : (
+                  <><b>{result.short} nomor lebih pendek dari yang lain</b><div className="small" style={{ opacity: 0.9 }}>Kebanyakan nomor {result.padLen} digit (mis. {"7".padStart(result.padLen, "0")}), tapi ada yang lebih pendek. Biasanya angka 0 di depan hilang karena Excel. Kalau tidak disamakan, kupon fisik &ldquo;{"7".padStart(result.padLen, "0")}&rdquo; bisa tampil sebagai &ldquo;7&rdquo;.</div></>
+                )}
+              </div>
+              <button className="btn b-sm b-sec" onClick={() => setPad(pad ? 0 : result.padLen)}>{pad ? "Batalkan" : `Samakan jadi ${result.padLen} digit`}</button>
+            </div>
+          )}
           <div className="row wrap" style={{ gap: 8 }}>
             <span className="chip c-go">✓ {result.people.length} peserta siap</span>
             {result.dup > 0 && <span className="chip c-warn">! {result.dup} duplikat dilewati</span>}
             {result.blank > 0 && <span className="chip c-warn">! {result.blank} baris tanpa nomor dilewati</span>}
             {result.long > 0 && <span className="chip c-info">i {result.long} nama panjang disingkat di layar</span>}
+            {result.sameName > 0 && <span className="chip c-info" title="Nomornya berbeda, jadi tetap dipakai. Cek apakah orang yang sama terdaftar dua kali (peluangnya jadi dobel).">i {result.sameName} peserta bernama sama</span>}
             <button className="btn b-pri right" disabled={!result.people.length} onClick={() => { setParticipants(result.people); toast(`${result.people.length} peserta dipakai`); }}>Pakai data ini</button>
           </div>
         </div>
@@ -601,6 +644,9 @@ function StepGaya({ st, setSettings, onPreview }: { st: Settings; setSettings: (
           {(["cepat", "normal", "dramatis"] as const).map((t) => <button key={t} className={st.tempo === t ? "on" : ""} onClick={() => setSettings({ tempo: t })}>{{ cepat: "Cepat · 4 dtk", normal: "Normal · 6 dtk", dramatis: "Dramatis · 8 dtk" }[t]}</button>)}
         </div>
         <Toggle on={st.sound} onChange={(v) => setSettings({ sound: v })} label="Suara (fanfare pemenang, efek undian)" />
+        {st.sound && (
+          <label className="f">Volume · {Math.round((st.volume ?? 0.8) * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={st.volume ?? 0.8} onChange={(e) => setSettings({ volume: +e.target.value })} /></label>
+        )}
       </div>
     </>
   );

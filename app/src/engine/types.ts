@@ -36,6 +36,8 @@ export type Draw = {
   source: DrawSource;
   status: DrawStatus;
   at: number;
+  /** Jumlah peserta yang ikut diundi saat undian ini (bukti keadilan di laporan). */
+  pool?: number;
 };
 
 export type DrawStyle = "digit" | "reel" | "amplop" | "debu" | "sorot" | "kado";
@@ -59,8 +61,11 @@ export type Theme = {
   fontBody: string;
   /** 0..1, peredup background supaya teks terbaca. */
   dim: number;
-  /** Kualitas background WebGL (hemat untuk laptop lemah). */
-  quality: "tinggi" | "hemat";
+  /**
+   * Kualitas efek (background WebGL, 3D, confetti).
+   * "otomatis" = mulai tinggi, turun sendiri ke hemat kalau perangkat terlihat berat.
+   */
+  quality: "otomatis" | "tinggi" | "hemat";
 };
 
 /** Layar LED venue: resolusi piksel + frame opsional di luar area show 16:9. */
@@ -85,6 +90,8 @@ export type Settings = {
   /** Undian: "auto" (ikut tempo) atau "manual" (maju per aba-aba MC, langkahnya sesuai gaya). Kosong = auto. */
   drawMode?: "auto" | "manual";
   sound: boolean;
+  /** Volume suara 0..1 (kosong = 0,8). */
+  volume?: number;
   theme: Theme;
 };
 

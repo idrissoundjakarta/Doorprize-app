@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DrawStyle, Participant, ShowState } from "@/engine/types";
 import { fit } from "@/lib/fit";
 import { hexToRgb, isLightPalette, mix, rgbToHex } from "@/lib/color";
+import { useLowQuality } from "@/lib/perf";
 import { sfxHit, sfxSwell, sfxTick } from "./sound";
 
 /**
@@ -386,7 +387,7 @@ function Kado({ state, winner, p, audio, duration, progressAt, manual }: DrawPro
   const ref = useRef<HTMLCanvasElement>(null);
   const pal = state.settings.theme.palette;
   const light = isLightPalette(pal);
-  const hemat = state.settings.theme.quality === "hemat";
+  const hemat = useLowQuality(state.settings.theme);
   const { sceneAt } = state;
   useEffect(() => {
     if (audio) sfxSwell();

@@ -183,6 +183,7 @@ function startDraw(state: ShowState, s: number, p: number, now: number, rand: Ra
     source: "acak",
     status: "pending",
     at: now,
+    pool: pool.length,
   };
   const manual = state.settings.drawMode === "manual";
   return go(

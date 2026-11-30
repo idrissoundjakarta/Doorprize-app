@@ -3,7 +3,7 @@ import * as XLSX from "xlsx";
 import { DEBOUNCE_MS, reduce } from "@/engine/engine";
 import { createShow } from "@/engine/sample";
 import type { ShowState } from "@/engine/types";
-import { summaryRows, winnerRows, winnersXlsx, xlsxFilename } from "./exportXlsx";
+import { fairnessRows, participantFingerprint, summaryRows, winnerRows, winnersXlsx, xlsxFilename } from "./exportXlsx";
 
 let t = 9_000_000;
 const step = (s: ShowState, ty: "NEXT" | "AUTO" | "HANGUS") => {
@@ -32,12 +32,37 @@ describe("export Excel", () => {
     expect(r[r.length - 1][0]).toBe("Total");
   });
 
-  it("file .xlsx bisa dibaca kembali dengan 2 sheet, 007 tidak berubah jadi 7", async () => {
+  it("file .xlsx bisa dibaca kembali dengan 3 sheet, 007 tidak berubah jadi 7", async () => {
     const blob = await winnersXlsx(played());
     const wb = XLSX.read(new Uint8Array(await blob.arrayBuffer()), { type: "array" });
-    expect(wb.SheetNames).toEqual(["Pemenang", "Ringkasan"]);
+    expect(wb.SheetNames).toEqual(["Pemenang", "Ringkasan", "Bukti Undian"]);
     const data = XLSX.utils.sheet_to_json<string[]>(wb.Sheets.Pemenang, { header: 1, raw: false });
     expect(data[1][3]).toBe("007");
     expect(xlsxFilename(played(), new Date("2026-11-25"))).toBe("pemenang-family-day-2026-2026-11-25.xlsx");
+  });
+});
+
+describe("Bukti undian", () => {
+  it("sidik jari tidak bergantung urutan, tapi berubah kalau daftar berubah", async () => {
+    const a = await participantFingerprint(["007", "012", "345"]);
+    expect(a).toMatch(/^[0-9A-F]{64}$/);
+    expect(await participantFingerprint(["345", "007", "012"])).toBe(a);
+    expect(await participantFingerprint(["007", "012", "346"])).not.toBe(a);
+  });
+  it("mencatat jumlah peserta yang ikut di tiap undian", () => {
+    const s = played();
+    const rows = fairnessRows(s, "ABC");
+    const head = rows.findIndex((r) => r[0] === "No");
+    const draws = rows.slice(head + 1);
+    expect(draws.length).toBe(s.draws.length);
+    // Undian pertama: 3 peserta ikut. Setelah hangus, yang hangus keluar → 2 peserta.
+    expect(draws[0][6]).toBe("3");
+    expect(draws[1][6]).toBe("2");
+    expect(draws[1][7]).toBe("1 dari 2");
+    expect(rows.some((r) => r[1] === "ABC")).toBe(true);
+  });
+  it("file Excel punya sheet Bukti Undian", async () => {
+    const wb = XLSX.read(await (await winnersXlsx(played())).arrayBuffer(), { type: "array" });
+    expect(wb.SheetNames).toContain("Bukti Undian");
   });
 });

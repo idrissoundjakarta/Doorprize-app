@@ -40,6 +40,7 @@ img { display: block; }
 
 /* Chip status */
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 99px; white-space: nowrap; }
+.link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 700; }
 .c-go { background: var(--go-bg); color: var(--go-t); }
 .c-dng { background: var(--dng-bg); color: var(--dng-t); }
 .c-warn { background: var(--warn-bg); color: var(--warn-t); }

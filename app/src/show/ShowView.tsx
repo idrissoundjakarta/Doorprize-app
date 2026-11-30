@@ -10,7 +10,8 @@ import { Confetti } from "./Confetti";
 import { Ornaments3D } from "./Ornaments3D";
 import { Podium3D } from "./Podium3D";
 import { DrawStyleView, MANUAL_PLAN, planProgress, useClock, useHitOn } from "./DrawStyles";
-import { sfxFanfare, sfxRise, sfxSwell } from "./sound";
+import { setVolume, sfxFanfare, sfxRise, sfxSwell } from "./sound";
+import { startPerfMonitor, useAutoLow, useLowQuality } from "@/lib/perf";
 
 /**
  * Tampilan show (3 layer): background WebGL, konten, brand.
@@ -40,6 +41,19 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
   const th = state.settings.theme;
   const pal = th.palette;
   const grand = isGrand(state);
+  const low = useLowQuality(th);
+
+  // Ukur kelancaran animasi di jendela ini (untuk mode hemat otomatis).
+  const autoLow = useAutoLow();
+  useEffect(() => {
+    if (!autoLow) startPerfMonitor();
+  }, [autoLow]);
+
+  // Volume & senyap mengikuti pengaturan operator (langsung berlaku).
+  const vol = state.settings.sound ? (state.settings.volume ?? 0.8) : 0;
+  useEffect(() => {
+    if (audio) setVolume(vol);
+  }, [audio, vol]);
   const intensity = useIntensity(state);
 
   // Suara saat adegan baru dimulai (tidak diputar ulang setelah refresh).
@@ -68,7 +82,7 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
     <div className={`stage ${isLightPalette(pal) ? "light" : "dark"}`} style={vars}>
       {!bare && <Background theme={th} intensity={intensity} />}
       {sc.kind === "reveal" && !state.blank && <Ornaments3D key={`o${state.sceneSeq}`} state={state} grand={grand} />}
-      {sc.kind === "reveal" && !state.blank && <Confetti key={state.sceneSeq} colors={confettiColors} seed={state.sceneSeq} big={grand} />}
+      {sc.kind === "reveal" && !state.blank && <Confetti key={state.sceneSeq} colors={confettiColors} seed={state.sceneSeq} big={grand} low={low} />}
 
       <Brand state={state} compact={sc.kind === "draw" || sc.kind === "reveal"} />
       {state.rehearsal && <div className="rehearsal-badge">GLADI</div>}

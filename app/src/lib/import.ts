@@ -35,26 +35,64 @@ export type ParseResult = {
   dup: number;
   blank: number;
   long: number;
-  preview: { number: string; name: string; info: string; flag?: "dup" | "long" }[];
+  /** Nomor berformat ilmiah dari Excel (mis. 1,23E+11): angka aslinya sudah rusak. */
+  sci: number;
+  /** Nomor yang lebih pendek dari kebanyakan nomor (kemungkinan angka 0 di depan hilang di Excel). */
+  short: number;
+  /** Panjang nomor yang paling umum (untuk tombol "samakan"). */
+  padLen: number;
+  /** Peserta dengan nama yang sama tapi nomor berbeda (mungkin orang yang sama terdaftar dua kali). */
+  sameName: number;
+  preview: { number: string; name: string; info: string; flag?: "dup" | "long" | "sci" | "short" | "name" }[];
 };
 
-/** Ubah baris menjadi peserta + bersihkan: lewati baris tanpa nomor & duplikat, tandai nama panjang. */
-export function parseRows(rows: string[][], map: { number: number; name: number; info: number }): ParseResult {
+const isSci = (n: string) => /^\d+([.,]\d+)?e[+-]?\d+$/i.test(n);
+
+/**
+ * Ubah baris menjadi peserta + bersihkan: lewati baris tanpa nomor & duplikat, tandai nama panjang,
+ * dan deteksi masalah umum data dari Excel. `pad` = tambahkan 0 di depan nomor angka sampai sepanjang ini.
+ */
+export function parseRows(rows: string[][], map: { number: number; name: number; info: number }, opts: { pad?: number } = {}): ParseResult {
   const seen = new Set<string>();
   const people: Participant[] = [];
-  const preview: ParseResult["preview"] = [];
   let dup = 0, blank = 0, long = 0;
   const get = (r: string[], i: number) => (i >= 0 ? String(r[i] ?? "").trim().replace(/\s+/g, " ") : "");
+  const raw: { number: string; name: string; info: string; dup: boolean }[] = [];
   for (const r of rows) {
-    const number = get(r, map.number), name = get(r, map.name), info = get(r, map.info);
+    let number = get(r, map.number);
+    const name = get(r, map.name), info = get(r, map.info);
     if (!number) { blank++; continue; }
+    if (opts.pad && /^\d+$/.test(number) && number.length < opts.pad) number = number.padStart(opts.pad, "0");
     const isDup = seen.has(number);
-    const isLong = name.length > LONG_NAME;
-    if (preview.length < 8) preview.push({ number, name, info, flag: isDup ? "dup" : isLong ? "long" : undefined });
+    raw.push({ number, name, info, dup: isDup });
     if (isDup) { dup++; continue; }
-    if (isLong) long++;
+    if (name.length > LONG_NAME) long++;
     seen.add(number);
     people.push({ id: uid(), number, name: name || undefined, info: info || undefined });
   }
-  return { people, dup, blank, long, preview };
+
+  // Panjang nomor paling umum. Kalau sebagian nomor berawalan 0 (format kupon 007), nomor yang lebih pendek
+  // kemungkinan kehilangan 0 di depan karena Excel menganggapnya angka.
+  const lens = new Map<number, number>();
+  for (const p of people) if (/^\d+$/.test(p.number)) lens.set(p.number.length, (lens.get(p.number.length) ?? 0) + 1);
+  let padLen = 0, best = 0;
+  for (const [l, c] of lens) if (c > best) { best = c; padLen = l; }
+  const zeroStyle = people.some((p) => p.number.length === padLen && p.number.startsWith("0"));
+  const isShort = (n: string) => zeroStyle && /^\d+$/.test(n) && n.length < padLen;
+  const short = people.filter((p) => isShort(p.number)).length;
+  const sci = people.filter((p) => isSci(p.number)).length;
+
+  const names = new Map<string, number>();
+  for (const p of people) if (p.name) names.set(p.name.toLowerCase(), (names.get(p.name.toLowerCase()) ?? 0) + 1);
+  const twin = (n: string) => !!n && (names.get(n.toLowerCase()) ?? 0) > 1;
+  let sameName = 0;
+  for (const c of names.values()) if (c > 1) sameName += c;
+
+  // Pratinjau: dahulukan baris yang bermasalah supaya langsung terlihat.
+  const flagOf = (r: (typeof raw)[number]): ParseResult["preview"][number]["flag"] =>
+    r.dup ? "dup" : isSci(r.number) ? "sci" : isShort(r.number) ? "short" : twin(r.name) ? "name" : r.name.length > LONG_NAME ? "long" : undefined;
+  const flagged = raw.map((r) => ({ number: r.number, name: r.name, info: r.info, flag: flagOf(r) }));
+  const problems = flagged.filter((r) => r.flag && r.flag !== "long").slice(0, 4);
+  const preview = [...problems, ...flagged.filter((r) => !problems.includes(r))].slice(0, 8);
+  return { people, dup, blank, long, sci, short, padLen, sameName, preview };
 }

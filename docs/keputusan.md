@@ -204,3 +204,10 @@ Sebelum brainstorming, sempat dibuat prototipe satu file HTML. Kalau saya upload
 3. Show: 3 layer (background WebGL, konten HTML, brand), 3 template generatif, 5 gaya undian, gerak di semua adegan, confetti + suara.
 4. Operator: mode dua layar (utama) dan satu layar (cadangan), keyboard & clicker, export pemenang CSV/Excel.
 5. Offline (PWA) ✓: service worker menyimpan semua file aplikasi setelah dibuka sekali; versi lama tidak dihapus selama masih ada jendela terbuka (show yang berjalan tidak terganggu pembaruan).
+6. Keamanan saat acara & nilai jual (30 Nov 2026) ✓:
+   - **File acara (.doorprize):** simpan/buka seluruh acara (peserta, hadiah & foto, logo, tema, frame LED, hasil undian) dalam satu file, untuk cadangan dan pindah laptop. Bisa dibuka dari halaman awal. Ini cara manual; sinkron otomatis HP → laptop tetap ditunda.
+   - **Kualitas efek "Otomatis" (bawaan):** tiap jendela show mengukur kelancaran animasi; kalau di bawah ±38 fps selama 3 detik, efek 3D/confetti/background diringankan dan diingat di perangkat itu. Pilihan lain: Selalu tinggi / Selalu hemat.
+   - **Volume & senyap** di panel operator (juga di menu Mode HP), tombol **S** = senyap.
+   - **Sheet "Bukti Undian"** di export Excel: cara pemenang dipilih, sidik jari SHA-256 daftar peserta, dan jumlah peserta yang ikut di tiap undian.
+   - **Cek data peserta saat upload:** nomor kehilangan 0 di depan (bisa disamakan sekali klik), nomor rusak format ilmiah Excel, nama sama dengan nomor berbeda.
+   - Asumsi untuk divalidasi: ambang 38 fps cocok untuk LED venue; klien korporat menghargai laporan bukti undian.

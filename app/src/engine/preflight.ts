@@ -29,6 +29,9 @@ export function preflight(state: Pick<ShowState, "settings" | "sessions" | "part
   if (led?.frameId && (led.frameW !== led.width || led.frameH !== led.height))
     out.push({ level: "warn", text: `Frame custom ${led.frameW}×${led.frameH} tidak cocok dengan layar LED ${led.width}×${led.height}. Sementara memakai frame bawaan`, step: "layar" });
 
+  const sci = state.participants.filter((p) => /^\d+([.,]\d+)?e[+-]?\d+$/i.test(p.number)).length;
+  if (sci) out.push({ level: "warn", text: `${sci} nomor peserta rusak karena format Excel (mis. 1,23E+11). Upload ulang dengan kolom nomor berformat Text`, step: "peserta" });
+
   if (!state.settings.logo) out.push({ level: "info", text: "Logo klien belum diupload (tampil inisial perusahaan)", step: "acara" });
   if (n > 0 && !state.participants.some((p) => p.name)) out.push({ level: "info", text: "Peserta tanpa nama: hanya nomor yang tampil saat pemenang diumumkan", step: "peserta" });
   return out;

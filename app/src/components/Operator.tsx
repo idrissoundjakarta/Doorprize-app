@@ -16,6 +16,8 @@ import { CueList } from "./CueList";
 import { PreflightList } from "./Preflight";
 import { SoloShow } from "./SoloShow";
 import { Welcome } from "./Welcome";
+import { BackupCard } from "./Backup";
+import { resetAutoLow, useAutoLow } from "@/lib/perf";
 import { Dialog, Logo, useToast } from "./ui";
 import { useOffline, type OfflineStatus } from "@/lib/pwa";
 
@@ -50,7 +52,8 @@ function nextButton(state: ShowState): { label: string; sub: string; enabled: bo
 }
 
 export function Operator() {
-  const { state, setState, dispatch, command, hangusNow, hangusArmed, showConnected, saveFailed, welcome, start, blockedAt, showSize } = useShowController();
+  const { state, setState, dispatch, command, hangusNow, hangusArmed, showConnected, saveFailed, welcome, start, load, blockedAt, showSize } = useShowController();
+  const autoLow = useAutoLow();
   const [tab, setTab] = useState<"show" | "setup">("show");
   const [solo, setSolo] = useState(false);
   const [panel, setPanel] = useState(false);
@@ -78,7 +81,7 @@ export function Operator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockedAt]);
 
-  if (welcome) return <Welcome onStart={(k) => { start(k); setTab(k === "baru" ? "setup" : "show"); }} />;
+  if (welcome) return <Welcome onStart={(k) => { start(k); setTab(k === "baru" ? "setup" : "show"); }} onOpen={(s) => { load(s); setTab("show"); }} />;
   if (!state) return <div className="waiting">Memuat…</div>;
   const checks = preflight(state);
   const notStarted = state.draws.length === 0 && (state.scene.kind === "looping" || state.scene.kind === "end");
@@ -169,6 +172,9 @@ export function Operator() {
               <div className="row wrap">
                 <button className={`btn b-sm ${state.blank ? "b-pri" : "b-sec"}`} onClick={() => command("blank")}>{state.blank ? "Tampilkan lagi" : "Layar hitam"} <span className="kbd hide-m">B</span></button>
                 {gladiButton}
+              </div>
+              <SoundControl state={state} setState={setState} />
+              <div className="row wrap">
                 <button className="btn b-sm b-ghost" onClick={() => setPanel(false)}>Tutup menu</button>
                 <button className="btn b-sm b-ghost right" onClick={exitSolo}>Keluar dari show</button>
               </div>
@@ -228,6 +234,12 @@ export function Operator() {
         {state.rehearsal && <span className="chip c-info"><span className="dot" style={{ background: "var(--info-t)" }} />Mode gladi</span>}
         <div className="grow" />
         <OfflineChip {...offline} />
+        {autoLow && state.settings.theme.quality === "otomatis" && (
+          <span className="chip c-info hide-m" title="Laptop ini terlihat berat menjalankan efek penuh, jadi efek 3D, confetti, dan background diringankan supaya tetap lancar.">
+            i Efek diringankan otomatis
+            <button className="link" style={{ marginLeft: 6 }} onClick={resetAutoLow}>Coba penuh lagi</button>
+          </span>
+        )}
         <span className="hide-m">{showConnected ? <span className="chip c-go"><span className="dot" style={{ background: "var(--go-t)" }} />LED terhubung</span> : <span className="chip c-neu">○ LED belum dibuka</span>}</span>
         {saveFailed ? <span className="chip c-dng">✕ Gagal menyimpan</span> : <span className="small muted hide-m" title="Semua perubahan tersimpan otomatis di perangkat ini">✓ Tersimpan</span>}
         {tab === "show" && (
@@ -287,7 +299,8 @@ export function Operator() {
               </div>
             )}
             {controls}
-            <div className="small muted hide-m">Clicker: <b>PageDown/→/Spasi</b> = lanjut · <b>PageUp/←</b> = kembali · <b>B</b> = layar hitam · <b>H×2</b> = hangus · <b>F</b> = fullscreen di jendela show</div>
+            <SoundControl state={state} setState={setState} />
+            <div className="small muted hide-m">Clicker: <b>PageDown/→/Spasi</b> = lanjut · <b>PageUp/←</b> = kembali · <b>B</b> = layar hitam · <b>H×2</b> = hangus · <b>F</b> = fullscreen di jendela show · <b>S</b> = senyap</div>
           </div>
 
           <div className="col">
@@ -332,6 +345,7 @@ export function Operator() {
               </div>
               {!state.rehearsal && <button className="btn b-sm b-ghost" onClick={() => setDialog("restart")}>Mulai ulang show</button>}
             </div>
+            <BackupCard state={state} setState={setState} toast={showToast} />
           </div>
         </div>
       )}
@@ -349,4 +363,20 @@ function OfflineChip({ status, update }: { status: OfflineStatus; update: boolea
   if (status === "ready") return <span className="chip c-go" title="Semua file aplikasi tersimpan di perangkat ini. Bisa dibuka & dijalankan tanpa internet.">✓ Siap offline</span>;
   if (status === "installing") return <span className="chip c-neu">◌ Menyiapkan offline…</span>;
   return <span className="chip c-warn" title="Browser ini tidak mendukung mode offline. Pakai Chrome/Edge terbaru dan pastikan internet tersedia di venue.">! Belum bisa offline</span>;
+}
+
+/** Volume & senyap cepat. Berlaku langsung di layar LED (juga untuk suara yang sedang berbunyi). */
+function SoundControl({ state, setState }: { state: ShowState; setState: (fn: (s: ShowState | null) => ShowState | null) => void }) {
+  const on = state.settings.sound;
+  const vol = state.settings.volume ?? 0.8;
+  const set = (patch: Partial<ShowState["settings"]>) => setState((s) => (s ? { ...s, settings: { ...s.settings, ...patch } } : s));
+  return (
+    <div className="card row wrap" style={{ padding: "10px 16px", gap: 14 }}>
+      <button className={`btn b-sm ${on ? "b-sec" : "b-dng-solid"}`} onClick={() => set({ sound: !on })} title="Tombol S">
+        {on ? "🔊 Suara aktif" : "🔇 Senyap"}
+      </button>
+      <input type="range" className="grow" style={{ minWidth: 140 }} min={0.1} max={1} step={0.05} value={vol} disabled={!on} onChange={(e) => set({ volume: +e.target.value })} aria-label="Volume" />
+      <span className="small muted" style={{ width: 40, textAlign: "right" }}>{on ? `${Math.round(vol * 100)}%` : "0%"}</span>
+    </div>
+  );
 }

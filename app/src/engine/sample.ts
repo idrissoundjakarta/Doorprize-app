@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
     fontTitle: "Cormorant",
     fontBody: "Manrope",
     dim: 0.25,
-    quality: "tinggi",
+    quality: "otomatis",
   },
 };
 

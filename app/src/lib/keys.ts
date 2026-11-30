@@ -36,6 +36,9 @@ export function keyToCommand(e: KeyboardEvent): KeyCommand | null {
     case "m":
     case "M":
       return "panel";
+    case "s":
+    case "S":
+      return "mute";
     default:
       return null;
   }

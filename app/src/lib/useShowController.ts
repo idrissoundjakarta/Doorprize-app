@@ -75,6 +75,9 @@ export function useShowController() {
         case "blank":
           dispatch({ type: "TOGGLE_BLANK" });
           break;
+        case "mute":
+          setState((s) => (s ? { ...s, settings: { ...s.settings, sound: !s.settings.sound } } : s));
+          break;
         case "hangus":
           if (stateRef.current?.scene.kind !== "reveal") return;
           if (armedTimer.current) {
@@ -142,5 +145,11 @@ export function useShowController() {
     setWelcome(false);
   }, []);
 
-  return { state, setState, dispatch, command, hangusNow, hangusArmed, showConnected, saveFailed, welcome, start, blockedAt, showSize };
+  /** Buka acara dari file (halaman awal). */
+  const load = useCallback((s: ShowState) => {
+    setState(s);
+    setWelcome(false);
+  }, []);
+
+  return { state, setState, dispatch, command, hangusNow, hangusArmed, showConnected, saveFailed, welcome, start, load, blockedAt, showSize };
 }

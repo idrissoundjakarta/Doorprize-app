@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { ShowState } from "@/engine/types";
 import { hexToRgb, isLightPalette, mix, rgbToHex } from "@/lib/color";
 import type { OrnamentOptions } from "./three/ornamentScene";
+import { useLowQuality } from "@/lib/perf";
 
 /** Pilihan ornamen per template: Gala elegan, Neon paling meriah, Navy paling kalem. */
 function ornamentsFor(state: ShowState, grand: boolean, low: boolean): OrnamentOptions {
@@ -52,14 +53,15 @@ function ornamentsFor(state: ShowState, grand: boolean, low: boolean): OrnamentO
 export function Ornaments3D({ state, grand }: { state: ShowState; grand: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { sceneAt } = state;
-  const key = JSON.stringify([state.settings.theme.template, state.settings.theme.palette, state.settings.theme.quality, grand]);
+  const low = useLowQuality(state.settings.theme);
+  const key = JSON.stringify([state.settings.theme.template, state.settings.theme.palette, low, grand]);
   useEffect(() => {
     let alive = true, raf = 0, dispose = () => {};
     const cv = ref.current!;
     void import("./three/ornamentScene").then(({ createOrnamentScene }) => {
       if (!alive) return;
       const mobile = window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 900;
-      const g = createOrnamentScene(cv, ornamentsFor(state, grand, state.settings.theme.quality === "hemat" || mobile));
+      const g = createOrnamentScene(cv, ornamentsFor(state, grand, low || mobile));
       dispose = g.dispose;
       const loop = () => {
         raf = requestAnimationFrame(loop);

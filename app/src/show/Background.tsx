@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLowQuality } from "@/lib/perf";
 import type { Theme } from "@/engine/types";
 import { hexToRgb, isLightPalette } from "@/lib/color";
 import { TEMPLATE_INDEX } from "./presets";
@@ -77,10 +78,11 @@ const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`
 
 export function Background({ theme, intensity }: { theme: Theme; intensity: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ theme, intensity });
+  const low = useLowQuality(theme);
+  const live = useRef({ theme, intensity, low });
   useEffect(() => {
-    live.current = { theme, intensity };
-  }, [theme, intensity]);
+    live.current = { theme, intensity, low };
+  }, [theme, intensity, low]);
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -113,8 +115,8 @@ export function Background({ theme, intensity }: { theme: Theme; intensity: numb
     const t0 = performance.now();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const { theme: th, intensity: target } = live.current;
-      const hemat = th.quality === "hemat" || mobile;
+      const { theme: th, intensity: target, low: lowQ } = live.current;
+      const hemat = lowQ || mobile;
       if (hemat && now - last < 33) return; // ±30 fps
       last = now;
       const scale = (hemat ? 0.5 : Math.min(window.devicePixelRatio, 1.5)) * 1;

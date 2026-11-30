@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 type P = { x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; c: string; wob: number; round: boolean };
 
 /** Confetti dengan fisika sederhana (gravitasi, hambatan udara, berputar). Ditaruh di belakang teks. */
-export function Confetti({ colors, seed, big = false }: { colors: string[]; seed: number; big?: boolean }) {
+export function Confetti({ colors, seed, big = false, low = false }: { colors: string[]; seed: number; big?: boolean; low?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current!;
@@ -20,10 +20,10 @@ export function Confetti({ colors, seed, big = false }: { colors: string[]; seed
         ps.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, w: (8 + Math.random() * 10) * u, h: (5 + Math.random() * 8) * u, c: colors[i % colors.length], wob: Math.random() * 6, round: Math.random() < 0.25 });
       }
     };
-    const n = big ? 240 : 150;
+    const n = Math.round((big ? 240 : 150) * (low ? 0.4 : 1));
     add(0, H * 0.85, -Math.PI / 3, 0.7, 30 * u, n / 2); // meriam kiri
     add(W, H * 0.85, (-Math.PI * 2) / 3, 0.7, 30 * u, n / 2); // meriam kanan
-    let rain = big ? 260 : 120, raf = 0, prev = performance.now();
+    let rain = Math.round((big ? 260 : 120) * (low ? 0.4 : 1)), raf = 0, prev = performance.now();
     const t0 = prev;
     // Fisika berbasis waktu (k = 1 pada 60 fps), jadi kecepatannya sama di laptop cepat maupun lambat.
     const loop = (now: number) => {
@@ -61,6 +61,6 @@ export function Confetti({ colors, seed, big = false }: { colors: string[]; seed
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [colors, seed, big]);
+  }, [colors, seed, big, low]);
   return <canvas ref={ref} className="confetti-canvas" />;
 }
