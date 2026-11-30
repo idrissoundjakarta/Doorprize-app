@@ -35,6 +35,13 @@ const STEPS: { id: Step; label: string }[] = [
 
 export function Setup({ state, setState, onDone, toast }: Props) {
   const [step, setStep] = useState<Step>("acara");
+  const stepsRef = useRef<HTMLDivElement>(null);
+  // HP: deretan langkah bisa digeser; langkah yang aktif selalu digeser ke tengah supaya tidak terpotong.
+  useEffect(() => {
+    const list = stepsRef.current, on = list?.querySelector<HTMLElement>(".step.on");
+    if (!list || !on || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({ left: on.offsetLeft - (list.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+  }, [step]);
   const [sessions, setSessions] = useState<Session[]>(state.sessions);
   const [participants, setParticipants] = useState<Participant[]>(state.participants);
   const [preview, setPreview] = useState<PreviewKind>("reveal");
@@ -88,7 +95,7 @@ export function Setup({ state, setState, onDone, toast }: Props) {
     <div className="setup">
       <nav className="card steps">
         <div className="lbl" style={{ margin: "4px 10px 10px" }}>Langkah setup</div>
-        <div className="steps-list">
+        <div className="steps-list" ref={stepsRef}>
         {STEPS.map((s, i) => (
           <button key={s.id} className={`step ${step === s.id ? "on" : done[s.id] ? "done" : ""}`} onClick={() => setStep(s.id)}>
             <span className="n">{done[s.id] && step !== s.id ? "✓" : i + 1}</span>
