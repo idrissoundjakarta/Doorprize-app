@@ -204,7 +204,6 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
   .icon-btn { width: 40px; height: 40px; }
   .seg { max-width: 100%; overflow-x: auto; }
   .seg button { white-space: nowrap; }
-  .side-preview { order: -1; }
   .op-main > .col:first-child { gap: 12px; }
   .op-controls .kbd, .steps > .lbl { display: none; }
   .side-preview.s-acara, .side-preview.s-peserta, .side-preview.s-sesi { display: none; }
@@ -214,9 +213,16 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
   .setup { grid-template-columns: minmax(0, 1fr); padding: 0 14px 20px; }
   .setup > * { min-width: 0; }
   .steps { position: static; min-width: 0; }
-  .steps-list { position: relative; flex-direction: row; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; scroll-snap-type: x proximity; }
+  /* Deretan langkah = chip bergaris tipis yang digeser ke samping. Sengaja menembus tepi kartu
+     supaya chip terakhir terlihat terpotong (tanda bisa digeser). */
+  .steps { order: -2; }
+  .side-preview { order: -1; }
+  .steps-list { position: relative; flex-direction: row; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px; scroll-padding: 0 18px; }
   .steps-list::-webkit-scrollbar { display: none; }
-  .step { width: auto; flex: none; white-space: nowrap; padding: 10px 12px; scroll-snap-align: start; }
+  .step { width: auto; min-width: 150px; flex: none; white-space: nowrap; gap: 10px; padding: 9px 20px 9px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--w); }
+  .step:hover { background: var(--w); }
+  .step.on { background: var(--ink); border-color: var(--ink); }
+  .step .n { width: 24px; height: 24px; font-size: 11px; }
   .step small { display: none; }
   .op-main { padding: 0 14px 20px; }
   .op-controls { grid-template-columns: 1fr 1fr; }
