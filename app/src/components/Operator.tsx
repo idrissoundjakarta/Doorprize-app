@@ -52,7 +52,7 @@ function nextButton(state: ShowState): { label: string; sub: string; enabled: bo
 }
 
 export function Operator() {
-  const { state, setState, dispatch, command, hangusNow, hangusArmed, showConnected, saveFailed, welcome, start, load, blockedAt, showSize } = useShowController();
+  const { state, setState, dispatch, command, hangusNow, hangusArmed, showConnected, saveFailed, welcome, start, load, blockedAt, showSize, role, takeOver } = useShowController();
   const autoLow = useAutoLow();
   const [tab, setTab] = useState<"show" | "setup">("show");
   const [solo, setSolo] = useState(false);
@@ -81,6 +81,8 @@ export function Operator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockedAt]);
 
+  if (role === "checking") return <div className="waiting">Memuat…</div>;
+  if (role === "passive") return <OperatorLocked onTakeOver={takeOver} />;
   if (welcome) return <Welcome onStart={(k) => { start(k); setTab(k === "baru" ? "setup" : "show"); }} onOpen={(s) => { load(s); setTab("show"); }} />;
   if (!state) return <div className="waiting">Memuat…</div>;
   const checks = preflight(state);
@@ -378,5 +380,32 @@ function SoundControl({ state, setState }: { state: ShowState; setState: (fn: (s
       <input type="range" className="grow" style={{ minWidth: 140 }} min={0.1} max={1} step={0.05} value={vol} disabled={!on} onChange={(e) => set({ volume: +e.target.value })} aria-label="Volume" />
       <span className="small muted" style={{ width: 40, textAlign: "right" }}>{on ? `${Math.round(vol * 100)}%` : "0%"}</span>
     </div>
+  );
+}
+
+/**
+ * Jendela operator kedua di browser yang sama: dikunci supaya tidak ada dua engine yang mengundi
+ * (pemenang tercatat bisa beda dengan yang tampil di LED). Bisa mengambil alih kendali.
+ */
+function OperatorLocked({ onTakeOver }: { onTakeOver: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <main className="welcome">
+      <Logo />
+      <div className="card col" style={{ maxWidth: 520, gap: 14, textAlign: "center", alignItems: "center", padding: 28 }}>
+        <div className="dialog-ico" style={{ background: "var(--info-bg)", color: "var(--info-t)" }}>i</div>
+        <div className="h2" style={{ fontSize: 24 }}>Operator sudah terbuka di jendela lain</div>
+        <div className="muted" style={{ lineHeight: 1.6 }}>
+          Supaya undian tidak dobel, hanya <b>satu jendela operator</b> yang boleh aktif. Jendela ini dikunci dan akan <b>aktif sendiri</b> kalau jendela operator yang lain ditutup.
+        </div>
+        <button className="btn b-pri" onClick={() => setConfirm(true)}>Pakai jendela ini</button>
+        <div className="small muted">Atau tutup tab ini dan lanjutkan di jendela yang sudah terbuka.</div>
+      </div>
+      {confirm && (
+        <Dialog tone="go" icon="→" title="Pindahkan kendali ke jendela ini?" confirm="Pindahkan ke sini" onConfirm={() => { setConfirm(false); onTakeOver(); }} onCancel={() => setConfirm(false)}>
+          Jendela operator yang lain akan dikunci. Layar LED yang terbuka tetap tersambung dan langsung mengikuti jendela ini. Pastikan tidak sedang di tengah undian.
+        </Dialog>
+      )}
+    </main>
   );
 }
