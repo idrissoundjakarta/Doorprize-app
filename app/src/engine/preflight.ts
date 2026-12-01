@@ -32,7 +32,7 @@ export function preflight(state: Pick<ShowState, "settings" | "sessions" | "part
   const sci = state.participants.filter((p) => /^\d+([.,]\d+)?e[+-]?\d+$/i.test(p.number)).length;
   if (sci) out.push({ level: "warn", text: `${sci} nomor peserta rusak karena format Excel (mis. 1,23E+11). Upload ulang dengan kolom nomor berformat Text`, step: "peserta" });
 
-  if (!state.settings.logo) out.push({ level: "info", text: "Logo klien belum diupload (tampil inisial perusahaan)", step: "acara" });
+  if (!state.settings.logo) out.push({ level: "info", text: "Logo belum diupload (tampil inisial perusahaan)", step: "acara" });
   if (n > 0 && !state.participants.some((p) => p.name)) out.push({ level: "info", text: "Peserta tanpa nama: hanya nomor yang tampil saat pemenang diumumkan", step: "peserta" });
   return out;
 }

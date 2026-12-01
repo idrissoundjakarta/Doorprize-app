@@ -30,7 +30,7 @@ export function summaryRows(state: ShowState, now = new Date()): string[][] {
   const st = state.settings;
   const rows: string[][] = [
     ["Acara", st.eventTitle || "-"],
-    ["Klien", st.companyName || "-"],
+    ["Penyelenggara", st.companyName || "-"],
     ["Diexport", now.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })],
     ["Jumlah peserta", String(state.participants.length)],
     [],
@@ -63,7 +63,7 @@ export function fairnessRows(state: ShowState, fingerprint: string, now = new Da
   const rows: string[][] = [
     ["LAPORAN UNDIAN"],
     ["Acara", st.eventTitle || "-"],
-    ["Klien", st.companyName || "-"],
+    ["Penyelenggara", st.companyName || "-"],
     ["Dibuat", now.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })],
     [],
     ["CARA PEMENANG DIPILIH"],

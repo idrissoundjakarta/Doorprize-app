@@ -20,6 +20,7 @@ import { deleteAsset, saveAsset } from "@/lib/storage";
 import { loadImage } from "@/lib/image";
 import { uid as newId } from "@/engine/rng";
 import { PreflightList } from "./Preflight";
+import { CropDialog, MAX_MB, MIN_H, MIN_W } from "./CropDialog";
 import { Dialog, ImgPh, Toggle } from "./ui";
 
 type Props = { state: ShowState; setState: (s: ShowState) => void; onDone: () => void; toast: (m: string) => void };
@@ -202,11 +203,11 @@ function StepAcara({ st, setSettings }: { st: Settings; setSettings: (p: Partial
   };
   return (
     <>
-      <Head n={1} title="Acara" desc="Nama perusahaan, judul acara, dan logo klien tampil di semua layar show." />
+      <Head n={1} title="Acara" desc="Nama penyelenggara, judul acara, dan logo tampil di semua layar show." />
       <div className="card col">
-        <label className="f">Nama perusahaan / klien<input className="field" value={st.companyName} onChange={(e) => setSettings({ companyName: e.target.value })} placeholder="PT Contoh Sejahtera" /></label>
+        <label className="f">Nama perusahaan / penyelenggara<input className="field" value={st.companyName} onChange={(e) => setSettings({ companyName: e.target.value })} placeholder="PT Contoh Sejahtera" /></label>
         <label className="f">Judul acara<input className="field" value={st.eventTitle} onChange={(e) => setSettings({ eventTitle: e.target.value })} placeholder="Annual Gathering 2026" /></label>
-        <div className="f" style={{ fontSize: 12, color: "var(--mut)" }}>Logo klien</div>
+        <div className="f" style={{ fontSize: 12, color: "var(--mut)" }}>Logo perusahaan / acara</div>
         <label className="drop">
           <div className={`thumb ${st.logo ? "" : "empty"}`} style={{ background: st.logo ? "#222" : undefined }}>{st.logo ? <img src={st.logo} alt="" style={{ objectFit: "contain" }} /> : <ImgPh />}</div>
           <div className="grow"><b style={{ fontSize: 15 }}>{st.logo ? "Logo terpasang" : "Upload logo"}</b><div className="small muted">PNG transparan paling bagus. Kalau kosong, tampil inisial perusahaan.</div></div>
@@ -279,7 +280,7 @@ function StepTampilan({ st, setTheme }: { st: Settings; setTheme: (p: Partial<Th
   const pickTemplate = (t: Template) => (isPreset(th.palette) ? setTheme({ template: t, palette: TEMPLATE_PRESET[t].palette, fontTitle: TEMPLATE_PRESET[t].fontTitle }) : setTheme({ template: t }));
   return (
     <>
-      <Head n={2} title="Tampilan show" desc="Warna layar LED mengikuti KV klien. Background digambar live, jadi tidak butuh file video." />
+      <Head n={2} title="Tampilan show" desc="Warna layar LED bisa mengikuti KV acara. Background digambar live, jadi tidak butuh file video." />
       <div className="card row wrap" style={{ gap: 18 }}>
         <label className="drop grow" style={{ minWidth: 280 }}>
           <div className={`thumb ${kv ? "" : "empty"}`} style={{ width: 96, height: 64 }}>{kv ? <img src={kv.src} alt="" /> : <ImgPh />}</div>
@@ -607,19 +608,26 @@ function StepSesi({ sessions, setSessions }: { sessions: Session[]; setSessions:
     [a[i], a[j]] = [a[j], a[i]];
     return a;
   };
-  const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+  // Foto dipilih → dialog atur foto (crop) dulu, baru disimpan.
+  const [cropping, setCropping] = useState<{ file: File; s: number; p: number } | null>(null);
+  const onPhoto = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     const t = target.current;
-    if (!f || !t) return;
-    const photo = await fileToDataUrl(f, 900);
-    const s = sessions[t.s];
-    upd(t.s, { ...s, prizes: s.prizes.map((x, k) => (k === t.p ? { ...x, photo } : x)) });
+    if (f && t) setCropping({ file: f, ...t });
+  };
+  const savePhoto = (photo: string) => {
+    if (!cropping) return;
+    const s = sessions[cropping.s];
+    upd(cropping.s, { ...s, prizes: s.prizes.map((x, k) => (k === cropping.p ? { ...x, photo } : x)) });
+    setCropping(null);
   };
   return (
     <>
       <Head n={5} title="Sesi & hadiah" desc="Bagi hadiah ke beberapa sesi supaya penonton tetap penasaran sampai akhir. Urutan di sini = urutan di show." right={<button className="btn b-sm b-ghost" onClick={() => setSessions(sampleSessions())}>Pakai data contoh</button>} />
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />
+      {cropping && <CropDialog file={cropping.file} onDone={savePhoto} onCancel={() => setCropping(null)} />}
+      <div className="small muted" style={{ marginTop: -6 }}>Foto hadiah: rasio 13:10, disarankan minimal {MIN_W}×{MIN_H} px, maks {MAX_MB} MB. Sebelum disimpan, foto bisa diatur posisinya atau ditampilkan utuh.</div>
       {sessions.map((s, i) => (
         <div key={s.id} className={`card col ${isGrandSession(s) ? "grand-card" : ""}`}>
           {isGrandSession(s) && (
@@ -710,16 +718,20 @@ function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings
           <button className={st.drawMode === "manual" ? "on" : ""} onClick={() => setSettings({ drawMode: "manual" })}>Manual · ikut aba-aba MC</button>
         </div>
         <div className="small muted" style={{ lineHeight: 1.6 }}>
-          {st.drawMode === "manual" ? (
-            <>
-              Animasi menahan ketegangan dan menunggu. Setiap MC memberi aba-aba, operator tekan NEXT/clicker sekali (atau tap di HP). Langkahnya sesuai gaya:
-              <br />Buka digit · Debu emas · Sorot cahaya: <b>satu digit per aba-aba</b> · Slot reel: <b>Perlambat → Stop!</b> · Amplop emas: <b>Buka segel → Keluarkan kartu</b> · Kado kejutan: <b>Goyang makin kencang → Buka kado!</b>
-              <br />Pemenang sudah diundi sebelum animasi mulai, jadi waktu klik tidak mengubah hasil.
-            </>
-          ) : (
-            "Animasi berjalan sendiri sesuai tempo di bawah."
-          )}
+          {st.drawMode === "manual" ? "Animasi menunggu. Tiap aba-aba MC, operator tekan NEXT sekali untuk maju satu langkah." : "Animasi berjalan sendiri sesuai tempo di bawah."}
         </div>
+        {st.drawMode === "manual" && (
+          <details className="more">
+            <summary>Lihat langkah tiap gaya</summary>
+            <ul>
+              <li><b>Buka digit · Debu emas · Sorot cahaya</b> — satu digit per aba-aba</li>
+              <li><b>Slot reel</b> — Perlambat → Stop!</li>
+              <li><b>Amplop emas</b> — Buka segel → Keluarkan kartu</li>
+              <li><b>Kado kejutan</b> — Goyang makin kencang → Buka kado!</li>
+            </ul>
+            <div className="small muted">Pemenang sudah diundi sebelum animasi mulai, jadi waktu klik tidak mengubah hasil.</div>
+          </details>
+        )}
       </div>
       <div className="card col">
         <div className="lbl">Tempo undian{st.drawMode === "manual" ? " (hanya untuk mode Auto)" : ""}</div>

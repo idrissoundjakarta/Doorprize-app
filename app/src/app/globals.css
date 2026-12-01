@@ -117,6 +117,19 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .color-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .color-item { background: var(--w); border: 1px solid var(--line); border-radius: 16px; padding: 8px; gap: 10px; }
 @media (max-width: 560px) { .color-grid { grid-template-columns: minmax(0, 1fr); } }
+details.more { background: var(--g); border-radius: 14px; padding: 10px 14px; font-size: 13px; }
+details.more summary { cursor: pointer; font-weight: 600; color: var(--mut2); list-style: none; display: flex; align-items: center; gap: 8px; }
+details.more summary::-webkit-details-marker { display: none; }
+details.more summary::before { content: "›"; display: inline-block; transition: transform .2s; font-size: 16px; }
+details.more[open] summary::before { transform: rotate(90deg); }
+details.more ul { margin: 10px 0 8px 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+/* Atur foto hadiah (crop) */
+.crop-dialog { width: min(560px, 94vw); max-height: 94vh; overflow-y: auto; text-align: left; display: flex; flex-direction: column; }
+.crop-stage { margin-top: 14px; padding: 40px 12px; background: #1c1c1c; border-radius: 18px; display: grid; place-items: center; overflow: hidden; touch-action: none; }
+.crop-frame { position: relative; flex: none; }
+.crop-ghost { position: absolute; max-width: none; opacity: .3; pointer-events: none; user-select: none; }
+.crop-window { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 2px #fff, 0 0 0 9999px rgba(0,0,0,.0); }
+.crop-window img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .color-group { background: var(--g); border-radius: 18px; padding: 14px; }
 
 /* Tabel */
