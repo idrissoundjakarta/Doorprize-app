@@ -403,7 +403,7 @@ function Kado({ state, winner, p, audio, duration, progressAt, manual }: DrawPro
       // KV gelap: kotak putih mutiara + pita aksen (emas). KV terang: kotak warna aksen + pita putih.
       const { obj, obj2 } = objColors(pal);
       const box = light ? obj : rgbToHex(mix(hexToRgb(pal.text), [255, 255, 255], 0.5));
-      const g = createGiftScene(cv, { box, ribbon: light ? "#F2F2F2" : obj, glow: obj2, hemat: hemat || mobile });
+      const g = createGiftScene(cv, { box, ribbon: light ? "#F2F2F2" : obj, glow: obj2, accent: pal.primary, hemat: hemat || mobile });
       dispose = g.dispose;
       const t0 = performance.now();
       const loop = () => {

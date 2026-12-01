@@ -154,8 +154,20 @@
 /* Showcase: podium 3D */
 .podium-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .showcase-title { position: absolute; left: 0; right: 0; top: 11cqh; text-align: center; }
-.podium-photo { position: absolute; left: 50%; bottom: 33cqh; width: 38cqmin; margin-left: -19cqmin; }
-.podium-photo .photo { width: 38cqmin; }
+/* Foto hadiah berdiri DI podium: tepi bawahnya sedikit menutupi permukaan atas podium (terasa di depan),
+   dengan bayangan kontak + pantulan samar di permukaan podium yang mengkilap. */
+.podium-photo { position: absolute; left: 50%; bottom: 25.5cqh; width: 42cqmin; margin-left: -21cqmin; z-index: 2; }
+.podium-photo .photo { width: 42cqmin; -webkit-box-reflect: below .4cqmin linear-gradient(transparent 78%, rgba(255,255,255,.22)); }
+.podium-photo::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: -1.6cqmin; height: 3.4cqmin; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.55), transparent 70%); z-index: -1; filter: blur(.4cqmin); }
+.podium-photo .float { animation-name: floatSoft; }
+@keyframes floatSoft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.5cqmin); } }
+/* Foto produk tanpa latar (PNG transparan): tanpa kartu, produk langsung berdiri di podium. */
+.photo.cutout { background: none; box-shadow: none; border: 0; border-radius: 0; overflow: visible; aspect-ratio: 13 / 10; }
+.photo.cutout img { object-fit: contain; object-position: center bottom; filter: drop-shadow(0 1.2cqmin 1.4cqmin rgba(0,0,0,.45)); }
+.photo.cutout .photo-shine { display: none; }
+.podium-photo .photo.cutout { width: 50cqmin; height: 36cqmin; aspect-ratio: auto; display: block; -webkit-box-reflect: below 0 linear-gradient(transparent 82%, rgba(255,255,255,.18)); }
+.photo.cutout img { width: 100%; height: 100%; max-height: 100%; }
+.podium-photo:has(.cutout) { width: 50cqmin; margin-left: -25cqmin; bottom: 26.5cqh; }
 .showcase-pill { position: absolute; left: 50%; top: 24cqh; transform: translateX(-50%); margin: 0; }
 .showcase-pill.a-up { animation-name: upCenter; }
 @keyframes upCenter { from { opacity: 0; transform: translate(-50%, 3cqmin); } to { opacity: 1; transform: translateX(-50%); } }

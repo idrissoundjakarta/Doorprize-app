@@ -14,6 +14,8 @@ export type Prize = {
   qty: number;
   /** Foto hadiah (data URL, sudah dikecilkan). */
   photo?: string;
+  /** Foto produk tanpa latar (PNG transparan): tampil tanpa kartu, langsung berdiri di podium. */
+  cutout?: boolean;
   /** Gaya undian khusus hadiah ini (kosong = ikut pengaturan acara). */
   style?: DrawStyle;
 };

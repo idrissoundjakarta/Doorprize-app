@@ -219,3 +219,8 @@ Sebelum brainstorming, sempat dibuat prototipe satu file HTML. Kalau saya upload
    - "Pakai warna bawaan template" diganti **Acak warna** (kombinasi serasi, mendekati warna KV kalau KV sudah diupload, teks dijaga terbaca) + tombol "Sebelumnya".
    - Peserta: urutan **Upload file → Paste data → Buat nomor kupon**.
    - **Objek di layar** (Gaya undian): Showcase = podium bertingkat / panggung bundar / podium kotak / tanpa podium; Layar pemenang = balon & kado / kado & pita / bintang foil / confetti saja / polos.
+8. Showcase & Kado kejutan (1 Des 2026) ✓:
+   - Kamera podium **rendah, hampir sejajar mata**; podium lebar di sepertiga bawah. Foto hadiah **berdiri di podium** (sedikit menutupi tepi atasnya) dengan bayangan kontak + pantulan samar.
+   - **Foto produk tanpa latar (PNG transparan)** terdeteksi otomatis → tampil tanpa kartu, langsung berdiri di podium. Hapus latar otomatis di aplikasi tidak dikerjakan (berat, hasil tidak selalu rapi).
+   - **Kado kejutan** saat dibuka: tutup terlempar, dinding mekar seperti kelopak, kilatan + sinar memancar, kado mini/hati/bintang/pita emas menyembur ke kiri-kanan lalu melayang, confetti foil. Terang sesaat lalu meredup supaya angka terbaca. Referensi stok hanya inspirasi.
+   - Ditunda: pilihan objek "Panggung + kado" (kado kecil di sekeliling podium).

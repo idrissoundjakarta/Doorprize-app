@@ -125,7 +125,7 @@ function Brand({ state, compact }: { state: ShowState; compact: boolean }) {
 
 function PrizePhoto({ prize, className = "" }: { prize?: Prize; className?: string }) {
   return (
-    <div className={`photo ${className}`}>
+    <div className={`photo ${prize?.cutout && prize.photo ? "cutout" : ""} ${className}`}>
       {prize?.photo ? (
         <img src={prize.photo} alt="" />
       ) : (

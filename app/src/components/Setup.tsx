@@ -616,10 +616,10 @@ function StepSesi({ sessions, setSessions }: { sessions: Session[]; setSessions:
     const t = target.current;
     if (f && t) setCropping({ file: f, ...t });
   };
-  const savePhoto = (photo: string) => {
+  const savePhoto = (photo: string, cutout: boolean) => {
     if (!cropping) return;
     const s = sessions[cropping.s];
-    upd(cropping.s, { ...s, prizes: s.prizes.map((x, k) => (k === cropping.p ? { ...x, photo } : x)) });
+    upd(cropping.s, { ...s, prizes: s.prizes.map((x, k) => (k === cropping.p ? { ...x, photo, cutout: cutout || undefined } : x)) });
     setCropping(null);
   };
   return (
@@ -644,7 +644,7 @@ function StepSesi({ sessions, setSessions }: { sessions: Session[]; setSessions:
           </div>
           {s.prizes.map((p, k) => (
             <div key={p.id} className="prize-row">
-              <button className={`thumb ${p.photo ? "" : "empty"}`} title="Upload foto hadiah" onClick={() => { target.current = { s: i, p: k }; fileRef.current?.click(); }}>{p.photo ? <img src={p.photo} alt="" /> : <ImgPh size={22} />}</button>
+              <button className={`thumb ${p.photo ? "" : "empty"}`} title="Upload foto hadiah" onClick={() => { target.current = { s: i, p: k }; fileRef.current?.click(); }}>{p.photo ? <img src={p.photo} alt="" className={p.cutout ? "thumb-cutout" : ""} /> : <ImgPh size={22} />}</button>
               <div className="col grow" style={{ gap: 4 }}>
                 <input className="field" value={p.name} onChange={(e) => upd(i, { ...s, prizes: s.prizes.map((x, j) => (j === k ? { ...x, name: e.target.value } : x)) })} />
                 {!p.photo && <span className="small" style={{ color: "var(--warn-t)", paddingLeft: 4 }}>! Foto belum diupload</span>}

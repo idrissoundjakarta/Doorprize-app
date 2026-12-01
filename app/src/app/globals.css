@@ -95,6 +95,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .drop:hover { border-color: #bdbdbd; background: #fcfcfc; }
 .thumb { width: 56px; height: 56px; border-radius: 14px; background: var(--g); display: grid; place-items: center; overflow: hidden; flex: none; color: var(--mut); font-size: 20px; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb img.thumb-cutout { object-fit: contain; padding: 4px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
 /* Tempat gambar kosong: ikon kamera + tanda tambah supaya jelas bisa diisi foto */
 .img-ph { position: relative; display: inline-grid; place-items: center; color: #a8a8a8; }
 .img-ph-plus { position: absolute; right: -7px; bottom: -5px; width: 15px; height: 15px; border-radius: 50%; background: var(--ink); color: var(--w); font: 700 11px/15px Sora, sans-serif; text-align: center; }
@@ -130,6 +131,8 @@ details.more ul { margin: 10px 0 8px 18px; display: flex; flex-direction: column
 .crop-ghost { position: absolute; max-width: none; opacity: .3; pointer-events: none; user-select: none; }
 .crop-window { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 2px #fff, 0 0 0 9999px rgba(0,0,0,.0); }
 .crop-window img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+.crop-dialog .seg button { white-space: nowrap; }
+.crop-checker { background: repeating-conic-gradient(#3a3a3a 0 25%, #2c2c2c 0 50%) 0 0 / 18px 18px; }
 .color-group { background: var(--g); border-radius: 18px; padding: 14px; }
 
 /* Tabel */

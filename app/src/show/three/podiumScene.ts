@@ -7,6 +7,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  */
 export type PodiumOptions = { metal: string; glow: string; light: boolean; hemat: boolean; sparkles: number; shape?: "bertingkat" | "tunggal" | "kotak" };
 
+/** Seberapa jauh bingkai digeser (bagian dari tinggi layar). Dipakai juga untuk menaruh foto hadiah. */
+export const VIEW_SHIFT = 0.2;
+
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 
@@ -47,6 +50,7 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
   const edge = new THREE.MeshStandardMaterial({ color: o.glow, metalness: 1, roughness: 0.15, emissive: new THREE.Color(o.glow), emissiveIntensity: 0.25 });
   const podium = new THREE.Group();
   scene.add(podium);
+  podium.scale.set(1.3, 1, 1.3); // lebar & pipih seperti panggung
   const shape = o.shape ?? "bertingkat";
   const tiers: [number, number][] = shape === "tunggal" ? [[3.6, 0.55]] : shape === "kotak" ? [[3.3, 0.42], [2.6, 0.38], [1.9, 0.34]] : [[3.4, 0.42], [2.7, 0.38], [2.0, 0.34]];
   let y = 0;
@@ -106,9 +110,12 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
     h = ch;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // Kamera rendah, hampir sejajar mata (podium terlihat lebar & megah, permukaan atas tipis),
+    // lalu bingkai digeser ke atas supaya podium duduk di sepertiga bawah layar.
     const back = Math.max(1, 1.45 / camera.aspect);
-    camera.position.set(0, 4.8 * back, 21 * back);
-    camera.lookAt(0, 3.5, 0);
+    camera.position.set(0, 2.3 * back, 19 * back);
+    camera.lookAt(0, 1.15, 0);
+    camera.setViewOffset(w, h, 0, -h * VIEW_SHIFT, w, h);
     camera.updateProjectionMatrix();
   };
 
