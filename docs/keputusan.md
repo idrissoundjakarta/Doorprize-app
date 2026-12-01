@@ -211,3 +211,11 @@ Sebelum brainstorming, sempat dibuat prototipe satu file HTML. Kalau saya upload
    - **Sheet "Bukti Undian"** di export Excel: cara pemenang dipilih, sidik jari SHA-256 daftar peserta, dan jumlah peserta yang ikut di tiap undian.
    - **Cek data peserta saat upload:** nomor kehilangan 0 di depan (bisa disamakan sekali klik), nomor rusak format ilmiah Excel, nama sama dengan nomor berbeda.
    - Asumsi untuk divalidasi: ambang 38 fps cocok untuk LED venue; klien korporat menghargai laporan bukti undian.
+7. Revisi UI/UX Setup (1 Des 2026) ✓:
+   - Teks yang sudah diisi berwarna gelap; contoh (placeholder) jauh lebih pucat.
+   - **Grand prize** ditandai per sesi (tombol di Sesi & hadiah, badge champagne); data lama tetap dikenali dari nama "grand".
+   - Semua tempat gambar (logo, KV, frame LED, foto hadiah) memakai ikon kamera + tanda tambah.
+   - **Warna dipisah**: Teks (nomor & judul, kilau nomor, nama, teks samar) dan Objek & background (background tengah/pinggir, objek utama, kilau objek). Objek = 3D, bokeh, amplop, sorot, cincin, dll.
+   - "Pakai warna bawaan template" diganti **Acak warna** (kombinasi serasi, mendekati warna KV kalau KV sudah diupload, teks dijaga terbaca) + tombol "Sebelumnya".
+   - Peserta: urutan **Upload file → Paste data → Buat nomor kupon**.
+   - **Objek di layar** (Gaya undian): Showcase = podium bertingkat / panggung bundar / podium kotak / tanpa podium; Layar pemenang = balon & kado / kado & pita / bintang foil / confetti saja / polos.

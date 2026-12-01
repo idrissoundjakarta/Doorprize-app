@@ -22,6 +22,8 @@ export type Session = {
   id: string;
   name: string;
   prizes: Prize[];
+  /** Sesi hadiah utama: tampil lebih menonjol (badge, confetti & ornamen lebih meriah). Kosong = dilihat dari nama "grand". */
+  grand?: boolean;
 };
 
 export type DrawStatus = "pending" | "sah" | "hangus";
@@ -52,7 +54,16 @@ export type Palette = {
   primary2: string; // aksen terang (kilau)
   text: string; // teks utama
   muted: string; // teks sekunder
+  /** Warna objek di layar (3D, bokeh, amplop, sorot, dll.). Kosong = ikut aksen teks. */
+  obj?: string;
+  /** Warna kilau objek. Kosong = ikut kilau teks. */
+  obj2?: string;
 };
+
+/** Objek di layar yang bisa dipilih user. */
+export type ShowcaseObject = "bertingkat" | "tunggal" | "kotak" | "tanpa";
+export type RevealObject = "balon" | "kado" | "bintang" | "confetti" | "polos";
+export type SceneObjects = { showcase: ShowcaseObject; reveal: RevealObject };
 
 export type Theme = {
   template: Template;
@@ -66,6 +77,8 @@ export type Theme = {
    * "otomatis" = mulai tinggi, turun sendiri ke hemat kalau perangkat terlihat berat.
    */
   quality: "otomatis" | "tinggi" | "hemat";
+  /** Warna yang diambil dari KV (untuk "Acak warna" yang mendekati KV). */
+  kvColors?: string[];
 };
 
 /** Layar LED venue: resolusi piksel + frame opsional di luar area show 16:9. */
@@ -92,6 +105,8 @@ export type Settings = {
   sound: boolean;
   /** Volume suara 0..1 (kosong = 0,8). */
   volume?: number;
+  /** Objek di layar per adegan (kosong = podium bertingkat & balon). */
+  objects?: SceneObjects;
   theme: Theme;
 };
 

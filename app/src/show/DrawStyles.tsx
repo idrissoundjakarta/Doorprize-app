@@ -5,6 +5,7 @@ import type { DrawStyle, Participant, ShowState } from "@/engine/types";
 import { fit } from "@/lib/fit";
 import { hexToRgb, isLightPalette, mix, rgbToHex } from "@/lib/color";
 import { useLowQuality } from "@/lib/perf";
+import { objColors } from "@/lib/objects";
 import { sfxHit, sfxSwell, sfxTick } from "./sound";
 
 /**
@@ -400,14 +401,16 @@ function Kado({ state, winner, p, audio, duration, progressAt, manual }: DrawPro
       if (!alive) return;
       const mobile = window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 900;
       // KV gelap: kotak putih mutiara + pita aksen (emas). KV terang: kotak warna aksen + pita putih.
-      const box = light ? pal.primary : rgbToHex(mix(hexToRgb(pal.text), [255, 255, 255], 0.5));
-      const g = createGiftScene(cv, { box, ribbon: light ? "#F2F2F2" : pal.primary, glow: pal.primary2, hemat: hemat || mobile });
+      const { obj, obj2 } = objColors(pal);
+      const box = light ? obj : rgbToHex(mix(hexToRgb(pal.text), [255, 255, 255], 0.5));
+      const g = createGiftScene(cv, { box, ribbon: light ? "#F2F2F2" : obj, glow: obj2, hemat: hemat || mobile });
       dispose = g.dispose;
       const t0 = performance.now();
       const loop = () => {
         raf = requestAnimationFrame(loop);
         const cw = cv.clientWidth, ch = cv.clientHeight;
         const [w, h] = g.size();
+        if (!cw || !ch) return; // belum tampil (ukuran 0): jangan digambar, supaya posisi tidak jadi NaN
         if (cw !== w || ch !== h) g.resize(cw, ch);
         g.update(Math.min(1, pAt.current(Date.now())), (performance.now() - t0) / 1000);
       };
@@ -418,7 +421,7 @@ function Kado({ state, winner, p, audio, duration, progressAt, manual }: DrawPro
       cancelAnimationFrame(raf);
       dispose();
     };
-  }, [sceneAt, duration, pal.text, pal.primary, pal.primary2, light, hemat]);
+  }, [sceneAt, duration, pal, light, hemat]);
   const rise = easeOut(seg(p, 0.76, 0.97));
   return (
     <>

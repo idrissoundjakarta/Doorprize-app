@@ -6,7 +6,9 @@ import { uid } from "@/engine/rng";
 import { preflight, preflightOk } from "@/engine/preflight";
 import { createShow, emptyShow, generateRange, sampleParticipants, sampleSessions } from "@/engine/sample";
 import type { DrawStyle, Palette, Participant, Session, Settings, ShowState, Template, Theme } from "@/engine/types";
-import { paletteFromImage } from "@/lib/color";
+import { isLightPalette, paletteFromImage } from "@/lib/color";
+import { randomPalette } from "@/lib/randomPalette";
+import { REVEAL_INFO, SHOWCASE_INFO, isGrandSession, objectsOf } from "@/lib/objects";
 import { fileToDataUrl } from "@/lib/image";
 import { parseRows, readSpreadsheet } from "@/lib/import";
 import { FONTS, STYLE_INFO, TEMPLATE_PRESET } from "@/show/presets";
@@ -18,7 +20,7 @@ import { deleteAsset, saveAsset } from "@/lib/storage";
 import { loadImage } from "@/lib/image";
 import { uid as newId } from "@/engine/rng";
 import { PreflightList } from "./Preflight";
-import { Dialog, Toggle } from "./ui";
+import { Dialog, ImgPh, Toggle } from "./ui";
 
 type Props = { state: ShowState; setState: (s: ShowState) => void; onDone: () => void; toast: (m: string) => void };
 type Step = "acara" | "tampilan" | "layar" | "peserta" | "sesi" | "gaya";
@@ -128,7 +130,7 @@ export function Setup({ state, setState, onDone, toast }: Props) {
         {step === "layar" && <StepLayar state={state} setSettings={setSettings} toast={toast} />}
         {step === "peserta" && <StepPeserta participants={participants} setParticipants={setParticipants} toast={toast} />}
         {step === "sesi" && <StepSesi sessions={sessions} setSessions={setSessions} />}
-        {step === "gaya" && <StepGaya st={st} setSettings={setSettings} onPreview={(s) => { setPreviewStyle(s); setPreview("draw"); }} />}
+        {step === "gaya" && <StepGaya st={st} setSettings={setSettings} onPreview={(s) => { setPreviewStyle(s); setPreview("draw"); }} onPreviewScene={(k) => { setPreview(k); setPreviewStyle(null); }} />}
         <div className="row">
           {STEPS.findIndex((s) => s.id === step) > 0 && <button className="btn b-sec" onClick={() => setStep(STEPS[STEPS.findIndex((s) => s.id === step) - 1].id)}>◀ Sebelumnya</button>}
           {STEPS.findIndex((s) => s.id === step) < STEPS.length - 1 && <button className="btn b-pri right" onClick={() => setStep(STEPS[STEPS.findIndex((s) => s.id === step) + 1].id)}>Lanjut <span className="go-ico" style={{ width: 26, height: 26 }}>→</span></button>}
@@ -206,7 +208,7 @@ function StepAcara({ st, setSettings }: { st: Settings; setSettings: (p: Partial
         <label className="f">Judul acara<input className="field" value={st.eventTitle} onChange={(e) => setSettings({ eventTitle: e.target.value })} placeholder="Annual Gathering 2026" /></label>
         <div className="f" style={{ fontSize: 12, color: "var(--mut)" }}>Logo klien</div>
         <label className="drop">
-          <div className="thumb" style={{ background: st.logo ? "#222" : undefined }}>{st.logo ? <img src={st.logo} alt="" style={{ objectFit: "contain" }} /> : "+"}</div>
+          <div className={`thumb ${st.logo ? "" : "empty"}`} style={{ background: st.logo ? "#222" : undefined }}>{st.logo ? <img src={st.logo} alt="" style={{ objectFit: "contain" }} /> : <ImgPh />}</div>
           <div className="grow"><b style={{ fontSize: 15 }}>{st.logo ? "Logo terpasang" : "Upload logo"}</b><div className="small muted">PNG transparan paling bagus. Kalau kosong, tampil inisial perusahaan.</div></div>
           {st.logo && <button className="btn b-sm b-dng" onClick={(e) => { e.preventDefault(); setSettings({ logo: undefined }); }}>Hapus</button>}
           <input type="file" accept="image/*" hidden onChange={onLogo} />
@@ -217,14 +219,36 @@ function StepAcara({ st, setSettings }: { st: Settings; setSettings: (p: Partial
 }
 
 // ================= Langkah 2: Tampilan =================
-const ROLE: { k: keyof Palette; label: string }[] = [
-  { k: "bg1", label: "Dasar tengah" },
-  { k: "bg2", label: "Dasar pinggir" },
-  { k: "primary", label: "Aksen" },
-  { k: "primary2", label: "Kilau" },
-  { k: "text", label: "Teks" },
-  { k: "muted", label: "Teks samar" },
+// Warna dipisah: teks (nomor, nama, judul) dan objek/background, supaya tidak saling "nabrak".
+const TEXT_ROLES: { k: keyof Palette; label: string; hint: string }[] = [
+  { k: "primary", label: "Nomor & judul", hint: "angka pemenang, judul sesi" },
+  { k: "primary2", label: "Kilau nomor", hint: "gradasi terang di angka" },
+  { k: "text", label: "Nama & teks utama", hint: "nama pemenang, hadiah" },
+  { k: "muted", label: "Teks samar", hint: "divisi, keterangan" },
 ];
+const OBJ_ROLES: { k: keyof Palette; label: string; hint: string }[] = [
+  { k: "bg1", label: "Background tengah", hint: "warna dasar layar" },
+  { k: "bg2", label: "Background pinggir", hint: "gradasi ke tepi" },
+  { k: "obj", label: "Objek utama", hint: "balon, podium, kado, bokeh" },
+  { k: "obj2", label: "Kilau objek", hint: "pantulan & cahaya objek" },
+];
+
+function ColorGroup({ title, desc, roles, palette, onChange }: { title: string; desc: string; roles: { k: keyof Palette; label: string; hint: string }[]; palette: Palette; onChange: (k: keyof Palette, v: string) => void }) {
+  const val = (k: keyof Palette) => palette[k] ?? (k === "obj" ? palette.primary : k === "obj2" ? palette.primary2 : "#000000");
+  return (
+    <div className="color-group">
+      <div><b style={{ fontSize: 14 }}>{title}</b> <span className="small muted">· {desc}</span></div>
+      <div className="color-grid">
+        {roles.map(({ k, label, hint }) => (
+          <label key={k} className="row color-item">
+            <input type="color" value={val(k)} onChange={(e) => onChange(k, e.target.value.toUpperCase())} />
+            <span style={{ minWidth: 0 }}><b style={{ fontSize: 13 }}>{label}</b><div className="small muted" style={{ fontSize: 11 }}>{hint} · {val(k)}</div></span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function StepTampilan({ st, setTheme }: { st: Settings; setTheme: (p: Partial<Theme>) => void }) {
   const th = st.theme;
@@ -237,7 +261,20 @@ function StepTampilan({ st, setTheme }: { st: Settings; setTheme: (p: Partial<Th
     const src = await fileToDataUrl(f, 800);
     const { palette, swatches } = await paletteFromImage(src);
     setKv({ src, swatches });
-    setTheme({ palette });
+    setTheme({ palette, kvColors: swatches });
+  };
+  // Riwayat untuk tombol "Sebelumnya" setelah acak warna.
+  const [history, setHistory] = useState<Palette[]>([]);
+  const setColor = (k: keyof Palette, v: string) => setTheme({ palette: { ...th.palette, [k]: v } });
+  const shuffle = () => {
+    setHistory((h) => [...h.slice(-19), th.palette]);
+    setTheme({ palette: randomPalette({ light: isLightPalette(th.palette), kv: th.kvColors }) });
+  };
+  const undo = () => {
+    const prev = history[history.length - 1];
+    if (!prev) return;
+    setHistory((h) => h.slice(0, -1));
+    setTheme({ palette: prev });
   };
   const pickTemplate = (t: Template) => (isPreset(th.palette) ? setTheme({ template: t, palette: TEMPLATE_PRESET[t].palette, fontTitle: TEMPLATE_PRESET[t].fontTitle }) : setTheme({ template: t }));
   return (
@@ -245,7 +282,7 @@ function StepTampilan({ st, setTheme }: { st: Settings; setTheme: (p: Partial<Th
       <Head n={2} title="Tampilan show" desc="Warna layar LED mengikuti KV klien. Background digambar live, jadi tidak butuh file video." />
       <div className="card row wrap" style={{ gap: 18 }}>
         <label className="drop grow" style={{ minWidth: 280 }}>
-          <div className="thumb" style={{ width: 96, height: 64 }}>{kv ? <img src={kv.src} alt="" /> : "KV"}</div>
+          <div className={`thumb ${kv ? "" : "empty"}`} style={{ width: 96, height: 64 }}>{kv ? <img src={kv.src} alt="" /> : <ImgPh />}</div>
           <div className="grow"><b style={{ fontSize: 15 }}>Ambil warna dari KV</b><div className="small muted">KV hanya dipakai untuk mengambil palet, tidak ditampilkan di layar.</div></div>
           <input type="file" accept="image/*" hidden onChange={onKv} />
         </label>
@@ -276,15 +313,18 @@ function StepTampilan({ st, setTheme }: { st: Settings; setTheme: (p: Partial<Th
       </div>
 
       <div className="card col">
-        <div className="row"><div className="lbl">Warna</div><button className="btn b-sm b-ghost right" onClick={() => setTheme({ palette: TEMPLATE_PRESET[th.template].palette })}>Pakai warna bawaan template</button></div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
-          {ROLE.map(({ k, label }) => (
-            <label key={k} className="row" style={{ background: "var(--g)", borderRadius: 16, padding: 8, gap: 10 }}>
-              <input type="color" value={th.palette[k]} onChange={(e) => setTheme({ palette: { ...th.palette, [k]: e.target.value.toUpperCase() } })} />
-              <span><b style={{ fontSize: 13 }}>{label}</b><div className="small muted" style={{ fontSize: 11 }}>{th.palette[k]}</div></span>
-            </label>
-          ))}
+        <div className="row wrap" style={{ gap: 10 }}>
+          <div className="lbl">Warna</div>
+          <span className="right row" style={{ gap: 8 }}>
+            {history.length > 0 && <button className="btn b-sm b-ghost" onClick={undo}>↶ Sebelumnya</button>}
+            <button className="btn b-sm b-sec" onClick={shuffle}>⟳ Acak warna</button>
+          </span>
         </div>
+        <div className="small muted" style={{ lineHeight: 1.6 }}>
+          Klik <b>Acak warna</b> berkali-kali untuk mendapat referensi kombinasi yang serasi{th.kvColors?.length ? <>, diambil dari warna KV</> : <>. Upload KV di atas supaya acaknya mendekati warna KV</>}. Teks otomatis dijaga tetap terbaca.
+        </div>
+        <ColorGroup title="Teks" desc="Nomor, nama, dan judul" roles={TEXT_ROLES} palette={th.palette} onChange={setColor} />
+        <ColorGroup title="Objek & background" desc="Semua benda di layar: background, balon, podium, kado, amplop, cahaya" roles={OBJ_ROLES} palette={th.palette} onChange={setColor} />
       </div>
 
       <div className="card col">
@@ -399,9 +439,13 @@ function StepLayar({ state, setSettings, toast }: { state: ShowState; setSetting
         {!full && (
           <>
             <div className="small muted" style={{ lineHeight: 1.6 }}>Frame bawaan langsung siap pakai dan warnanya mengikuti palet acara. Kalau punya desainer: unduh template, desain di area biru (bagian tengah yang abu-abu akan tertutup show), simpan dengan ukuran persis {led.width}×{led.height} px, lalu upload.</div>
+            <label className="drop drop-frame">
+              <div className={`thumb ${hasFrame ? "" : "empty"}`} style={{ width: 96, height: 56 }}><ImgPh /></div>
+              <div className="grow"><b style={{ fontSize: 15 }}>{hasFrame ? "Ganti frame custom" : "Upload frame custom"}</b><div className="small muted">PNG atau JPG, ukuran persis {led.width}×{led.height} px</div></div>
+              <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={onFrame} />
+            </label>
             <div className="row wrap" style={{ gap: 10 }}>
               <button className="btn b-sec" onClick={async () => downloadBlob(`template-frame-led-${led.width}x${led.height}.png`, await makeTemplate(led.width, led.height))}>Unduh template {led.width}×{led.height}</button>
-              <label className="btn b-pri" style={{ cursor: "pointer" }}>Upload frame custom<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={onFrame} /></label>
               {hasFrame && <button className="btn b-ghost" onClick={useDefault}>Kembali ke frame bawaan</button>}
             </div>
           </>
@@ -414,7 +458,7 @@ function StepLayar({ state, setSettings, toast }: { state: ShowState; setSetting
 
 // ================= Langkah 3: Peserta =================
 function StepPeserta({ participants, setParticipants, toast }: { participants: Participant[]; setParticipants: (p: Participant[]) => void; toast: (m: string) => void }) {
-  const [mode, setMode] = useState<"range" | "paste" | "file">("range");
+  const [mode, setMode] = useState<"range" | "paste" | "file">("file");
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(500);
   const [paste, setPaste] = useState("");
@@ -449,9 +493,9 @@ function StepPeserta({ participants, setParticipants, toast }: { participants: P
     <>
       <Head n={4} title="Peserta" desc="Nomor kupon tampil besar. Kalau ada nama, nama tampil di bawahnya saat pemenang diumumkan." right={<span className="chip c-champ">★ {participants.length} peserta</span>} />
       <div className="seg" style={{ alignSelf: "start" }}>
-        <button className={mode === "range" ? "on" : ""} onClick={() => setMode("range")}>Buat nomor kupon</button>
-        <button className={mode === "paste" ? "on" : ""} onClick={() => setMode("paste")}>Paste dari Excel</button>
         <button className={mode === "file" ? "on" : ""} onClick={() => setMode("file")}>Upload file</button>
+        <button className={mode === "paste" ? "on" : ""} onClick={() => setMode("paste")}>Paste data</button>
+        <button className={mode === "range" ? "on" : ""} onClick={() => setMode("range")}>Buat nomor kupon</button>
       </div>
 
       {mode === "range" && (
@@ -464,7 +508,7 @@ function StepPeserta({ participants, setParticipants, toast }: { participants: P
       )}
       {mode === "paste" && (
         <div className="card col">
-          <label className="f">Copy kolom dari Excel / Google Sheets lalu paste di sini<textarea className="field" rows={6} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"No Kupon\tNama\tDivisi\n001\tAndi Pratama\tFinance\n002\tBudi Santoso\tIT"} /></label>
+          <label className="f">Copy kolom data peserta dari Excel, Google Sheets, Numbers, atau tabel lain, lalu paste di sini<textarea className="field" rows={6} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"No Kupon\tNama\tDivisi\n001\tAndi Pratama\tFinance\n002\tBudi Santoso\tIT"} /></label>
           <button className="btn b-sec" style={{ alignSelf: "start" }} disabled={!paste.trim()} onClick={() => load(paste.split(/\r?\n/).map((l) => l.split(l.includes("\t") ? "\t" : /[;,]/)), "Data paste")}>Baca data</button>
         </div>
       )}
@@ -577,17 +621,22 @@ function StepSesi({ sessions, setSessions }: { sessions: Session[]; setSessions:
       <Head n={5} title="Sesi & hadiah" desc="Bagi hadiah ke beberapa sesi supaya penonton tetap penasaran sampai akhir. Urutan di sini = urutan di show." right={<button className="btn b-sm b-ghost" onClick={() => setSessions(sampleSessions())}>Pakai data contoh</button>} />
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />
       {sessions.map((s, i) => (
-        <div key={s.id} className="card col">
-          <div className="row">
-            <input className="field grow" style={{ fontWeight: 600, fontSize: 17 }} value={s.name} onChange={(e) => upd(i, { ...s, name: e.target.value })} />
-            {/grand/i.test(s.name) && <span className="chip c-champ">★ Grand</span>}
+        <div key={s.id} className={`card col ${isGrandSession(s) ? "grand-card" : ""}`}>
+          {isGrandSession(s) && (
+            <div className="grand-badge"><span className="grand-star">★</span> Grand prize<span className="small" style={{ fontWeight: 500, opacity: 0.75 }}> · hadiah utama, tampil paling meriah di layar</span></div>
+          )}
+          <div className="row wrap">
+            <input className="field grow" style={{ fontWeight: 600, fontSize: 17, minWidth: 160 }} value={s.name} onChange={(e) => upd(i, { ...s, name: e.target.value })} />
+            <button className={`grand-toggle ${isGrandSession(s) ? "on" : ""}`} title="Tandai sesi ini sebagai hadiah utama" onClick={() => upd(i, { ...s, grand: !isGrandSession(s) })}>
+              {isGrandSession(s) ? "★ Grand prize" : "☆ Jadikan grand prize"}
+            </button>
             <button className="icon-btn" title="Naik" onClick={() => setSessions(move(sessions, i, -1))}>↑</button>
             <button className="icon-btn" title="Turun" onClick={() => setSessions(move(sessions, i, 1))}>↓</button>
             <button className="icon-btn dng" title="Hapus sesi" onClick={() => setSessions(sessions.filter((_, j) => j !== i))}>✕</button>
           </div>
           {s.prizes.map((p, k) => (
             <div key={p.id} className="prize-row">
-              <button className="thumb" title="Upload foto hadiah" onClick={() => { target.current = { s: i, p: k }; fileRef.current?.click(); }}>{p.photo ? <img src={p.photo} alt="" /> : "+"}</button>
+              <button className={`thumb ${p.photo ? "" : "empty"}`} title="Upload foto hadiah" onClick={() => { target.current = { s: i, p: k }; fileRef.current?.click(); }}>{p.photo ? <img src={p.photo} alt="" /> : <ImgPh size={22} />}</button>
               <div className="col grow" style={{ gap: 4 }}>
                 <input className="field" value={p.name} onChange={(e) => upd(i, { ...s, prizes: s.prizes.map((x, j) => (j === k ? { ...x, name: e.target.value } : x)) })} />
                 {!p.photo && <span className="small" style={{ color: "var(--warn-t)", paddingLeft: 4 }}>! Foto belum diupload</span>}
@@ -615,7 +664,12 @@ function StepSesi({ sessions, setSessions }: { sessions: Session[]; setSessions:
 }
 
 // ================= Langkah 5: Gaya undian =================
-function StepGaya({ st, setSettings, onPreview }: { st: Settings; setSettings: (p: Partial<Settings>) => void; onPreview: (s: DrawStyle) => void }) {
+function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings; setSettings: (p: Partial<Settings>) => void; onPreview: (s: DrawStyle) => void; onPreviewScene: (k: PreviewKind) => void }) {
+  const objects = objectsOf({ settings: st });
+  const setObj = (patch: Partial<typeof objects>, k: PreviewKind) => {
+    setSettings({ objects: { ...objects, ...patch } });
+    onPreviewScene(k);
+  };
   return (
     <>
       <Head n={6} title="Gaya undian" desc="Gaya bawaan untuk semua hadiah. Hadiah tertentu bisa memakai gaya lain di langkah Sesi & hadiah." />
@@ -626,6 +680,28 @@ function StepGaya({ st, setSettings, onPreview }: { st: Settings; setSettings: (
             <div className="small muted" style={{ marginTop: 6 }}>{STYLE_INFO[d].desc}</div>
           </button>
         ))}
+      </div>
+      <div className="card col">
+        <div className="lbl">Objek di layar</div>
+        <div className="small muted" style={{ lineHeight: 1.6 }}>Pilih benda yang muncul di layar. Klik pilihan untuk langsung melihatnya di pratinjau.</div>
+        <div><b style={{ fontSize: 14 }}>Showcase hadiah</b> <span className="small muted">· saat hadiah diperkenalkan</span></div>
+        <div className="obj-grid">
+          {(Object.keys(SHOWCASE_INFO) as (keyof typeof SHOWCASE_INFO)[]).map((k) => (
+            <button key={k} className={`obj-opt ${objects.showcase === k ? "on" : ""}`} onClick={() => setObj({ showcase: k }, "showcase")}>
+              <ObjIcon kind={k} />
+              <span><b>{SHOWCASE_INFO[k].label}</b><span className="small muted">{SHOWCASE_INFO[k].desc}</span></span>
+            </button>
+          ))}
+        </div>
+        <div style={{ marginTop: 6 }}><b style={{ fontSize: 14 }}>Layar pemenang</b> <span className="small muted">· saat pemenang diumumkan</span></div>
+        <div className="obj-grid">
+          {(Object.keys(REVEAL_INFO) as (keyof typeof REVEAL_INFO)[]).map((k) => (
+            <button key={k} className={`obj-opt ${objects.reveal === k ? "on" : ""}`} onClick={() => setObj({ reveal: k }, "reveal")}>
+              <ObjIcon kind={k} />
+              <span><b>{REVEAL_INFO[k].label}</b><span className="small muted">{REVEAL_INFO[k].desc}</span></span>
+            </button>
+          ))}
+        </div>
       </div>
       <div className="card col">
         <div className="lbl">Siapa yang menentukan tempo undian?</div>
@@ -656,6 +732,24 @@ function StepGaya({ st, setSettings, onPreview }: { st: Settings; setSettings: (
         )}
       </div>
     </>
+  );
+}
+
+/** Ikon kecil untuk pilihan objek (garis tipis, satu warna). */
+function ObjIcon({ kind }: { kind: string }) {
+  const paths: Record<string, ReactNode> = {
+    bertingkat: <><rect x="5" y="15" width="14" height="4" rx="1" /><rect x="7" y="11" width="10" height="4" rx="1" /><rect x="9" y="7" width="6" height="4" rx="1" /></>,
+    tunggal: <><ellipse cx="12" cy="14" rx="8" ry="2.5" /><path d="M4 14v3c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-3" /></>,
+    kotak: <><path d="M12 5l7 3.5-7 3.5-7-3.5z" /><path d="M5 8.5v6L12 18l7-3.5v-6" /><path d="M12 12v6" /></>,
+    tanpa: <><circle cx="12" cy="12" r="7" /><path d="M7 17L17 7" /></>,
+    balon: <><ellipse cx="9.5" cy="9" rx="4" ry="5" /><ellipse cx="15.5" cy="8" rx="3.3" ry="4.2" /><path d="M9.5 14c0 2 1.5 3 2.5 6M15.5 12.2c0 2.5-2 4-3.5 7.8" /></>,
+    kado: <><rect x="5" y="10" width="14" height="9" rx="1" /><rect x="4" y="7" width="16" height="3" rx="1" /><path d="M12 7v12M12 7c-2-3-5-3-4.5-1S12 7 12 7s3.5 0 4.5-1S14 4 12 7" /></>,
+    bintang: <path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" />,
+    confetti: <><path d="M6 6l2 1M16 5l1 2M10 10l1 2M18 11l-2 1M7 15l2-1M14 15l1 2M11 19l2-1M19 17l-1 2" /></>,
+    polos: <rect x="5" y="6" width="14" height="12" rx="2" />,
+  };
+  return (
+    <svg className="obj-ico" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{paths[kind]}</svg>
   );
 }
 

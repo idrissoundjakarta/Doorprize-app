@@ -5,7 +5,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  * Podium 3D bertingkat + sorot lampu + kilau turun (Showcase hadiah).
  * Dibuat dari kode, warna mengikuti palet KV. t = detik sejak adegan mulai.
  */
-export type PodiumOptions = { metal: string; glow: string; light: boolean; hemat: boolean; sparkles: number };
+export type PodiumOptions = { metal: string; glow: string; light: boolean; hemat: boolean; sparkles: number; shape?: "bertingkat" | "tunggal" | "kotak" };
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
@@ -47,16 +47,29 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
   const edge = new THREE.MeshStandardMaterial({ color: o.glow, metalness: 1, roughness: 0.15, emissive: new THREE.Color(o.glow), emissiveIntensity: 0.25 });
   const podium = new THREE.Group();
   scene.add(podium);
-  const tiers: [number, number][] = [[3.4, 0.42], [2.7, 0.38], [2.0, 0.34]];
+  const shape = o.shape ?? "bertingkat";
+  const tiers: [number, number][] = shape === "tunggal" ? [[3.6, 0.55]] : shape === "kotak" ? [[3.3, 0.42], [2.6, 0.38], [1.9, 0.34]] : [[3.4, 0.42], [2.7, 0.38], [2.0, 0.34]];
   let y = 0;
   tiers.forEach(([r, h]) => {
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.02, h, 72), metal);
-    t.position.y = y + h / 2;
-    podium.add(t);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 1.005, 0.035, 10, 96), edge);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = y + h;
-    podium.add(ring);
+    if (shape === "kotak") {
+      // Tingkat kotak (diputar 45° supaya sudutnya menghadap penonton) + garis tepi tipis.
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.02, h, 4, 1), metal);
+      t.rotation.y = Math.PI / 4;
+      t.position.y = y + h / 2;
+      podium.add(t);
+      const lip = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.05, 4, 1), edge);
+      lip.rotation.y = Math.PI / 4;
+      lip.position.y = y + h;
+      podium.add(lip);
+    } else {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.02, h, 72), metal);
+      t.position.y = y + h / 2;
+      podium.add(t);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 1.005, 0.035, 10, 96), edge);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y + h;
+      podium.add(ring);
+    }
     y += h;
   });
   const topY = y;

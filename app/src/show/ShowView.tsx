@@ -5,6 +5,7 @@ import { SCENE_MOOD, TEMPO_MS, eligible, manualSteps, getDraw, getParticipant, g
 import type { Prize, ShowState } from "@/engine/types";
 import { fit } from "@/lib/fit";
 import { isLightPalette } from "@/lib/color";
+import { isGrandSession, objColors, objectsOf } from "@/lib/objects";
 import { Background } from "./Background";
 import { Confetti } from "./Confetti";
 import { Ornaments3D } from "./Ornaments3D";
@@ -70,19 +71,25 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
     "--bg2": pal.bg2,
     "--p": pal.primary,
     "--p2": pal.primary2,
+    "--o": objColors(pal).obj,
+    "--o2": objColors(pal).obj2,
     "--t": pal.text,
     "--m": pal.muted,
     "--ft": `${th.fontTitle}, serif`,
     "--fb": `${th.fontBody}, sans-serif`,
   } as CSSProperties;
 
-  const confettiColors = useMemo(() => [pal.primary, pal.primary2, pal.text, pal.muted, ...(grand ? ["#ffffff"] : [])], [pal, grand]);
+  const confettiColors = useMemo(() => {
+    const { obj, obj2 } = objColors(pal);
+    return [obj, obj2, pal.primary, pal.text, ...(grand ? ["#ffffff"] : [])];
+  }, [pal, grand]);
+  const objects = objectsOf(state);
 
   return (
     <div className={`stage ${isLightPalette(pal) ? "light" : "dark"}`} style={vars}>
       {!bare && <Background theme={th} intensity={intensity} />}
-      {sc.kind === "reveal" && !state.blank && <Ornaments3D key={`o${state.sceneSeq}`} state={state} grand={grand} />}
-      {sc.kind === "reveal" && !state.blank && <Confetti key={state.sceneSeq} colors={confettiColors} seed={state.sceneSeq} big={grand} low={low} />}
+      {sc.kind === "reveal" && !state.blank && objects.reveal !== "polos" && <Ornaments3D key={`o${state.sceneSeq}`} state={state} grand={grand} />}
+      {sc.kind === "reveal" && !state.blank && objects.reveal !== "polos" && <Confetti key={state.sceneSeq} colors={confettiColors} seed={state.sceneSeq} big={grand} low={low} />}
 
       <Brand state={state} compact={sc.kind === "draw" || sc.kind === "reveal"} />
       {state.rehearsal && <div className="rehearsal-badge">GLADI</div>}
@@ -99,7 +106,7 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
 function isGrand(state: ShowState): boolean {
   const sc = state.scene;
   if (!("session" in sc)) return false;
-  return /grand/i.test(state.sessions[sc.session]?.name ?? "");
+  return isGrandSession(state.sessions[sc.session]);
 }
 
 function Brand({ state, compact }: { state: ShowState; compact: boolean }) {
@@ -190,7 +197,7 @@ function SceneContent({ state, audio }: { state: ShowState; audio: boolean }) {
       const prize = getPrize(state, sc.session, sc.prize)!;
       return (
         <>
-          <Podium3D state={state} grand={/grand/i.test(session.name)} />
+          {objectsOf(state).showcase !== "tanpa" && <Podium3D state={state} grand={isGrandSession(session)} />}
           <div className="corner a-fade">{session.name} · Hadiah {sc.prize + 1} dari {session.prizes.length}</div>
           <div className="showcase-title title a-up" style={{ fontSize: fit(prize.name, 8.5, 80) }}>{prize.name}</div>
           <div className="podium-photo float-wrap a-photo"><PrizePhoto prize={prize} className="float" /></div>

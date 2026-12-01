@@ -77,7 +77,9 @@ img { display: block; }
 .op-status-title { min-width: 220px; }
 
 /* Form */
-.field { width: 100%; background: var(--g); border: 1px solid transparent; border-radius: 14px; padding: 12px 14px; font-size: 15px; outline: none; transition: border-color .2s, background .2s; }
+.field { width: 100%; background: var(--g); border: 1px solid transparent; border-radius: 14px; padding: 12px 14px; font-size: 15px; outline: none; transition: border-color .2s, background .2s; color: var(--ink); font-weight: 500; }
+/* Contoh (belum diisi) jauh lebih pucat dari teks yang sudah diisi, supaya tidak keliru. */
+.field::placeholder { color: #bdbdbd; font-weight: 400; opacity: 1; }
 .field:focus { border-color: #d6d6d6; background: var(--w); }
 textarea.field { resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
 label.f { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mut); font-weight: 500; }
@@ -93,6 +95,29 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .drop:hover { border-color: #bdbdbd; background: #fcfcfc; }
 .thumb { width: 56px; height: 56px; border-radius: 14px; background: var(--g); display: grid; place-items: center; overflow: hidden; flex: none; color: var(--mut); font-size: 20px; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
+/* Tempat gambar kosong: ikon kamera + tanda tambah supaya jelas bisa diisi foto */
+.img-ph { position: relative; display: inline-grid; place-items: center; color: #a8a8a8; }
+.img-ph-plus { position: absolute; right: -7px; bottom: -5px; width: 15px; height: 15px; border-radius: 50%; background: var(--ink); color: var(--w); font: 700 11px/15px Sora, sans-serif; text-align: center; }
+.drop:hover .img-ph, .thumb:hover .img-ph { color: var(--mut2); }
+.thumb.empty { border: 1.5px dashed #d6d6d6; background: var(--w); }
+.drop-frame { width: 100%; }
+/* Grand prize: sesi hadiah utama tampil menonjol (aksen identitas champagne, bukan tombol aksi) */
+.grand-card { border: 1.5px solid var(--champ); background: linear-gradient(180deg, #fdf6e3 0, var(--w) 120px); box-shadow: 0 10px 30px -18px rgba(176, 138, 40, .55); }
+.grand-badge { align-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 10px; border-radius: 99px; background: linear-gradient(135deg, #f3dc9a, var(--champ) 55%, #d9b45c); color: #4a3a12; font-weight: 700; font-size: 13px; letter-spacing: .02em; }
+.grand-star { width: 22px; height: 22px; border-radius: 50%; background: #fff8e4; display: grid; place-items: center; font-size: 13px; color: #b8892a; }
+.grand-toggle { flex: none; padding: 9px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--w); font-size: 12px; font-weight: 600; color: var(--mut2); white-space: nowrap; }
+.grand-toggle.on { background: var(--champ); border-color: var(--champ); color: #4a3a12; }
+.obj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.obj-opt { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--w); text-align: left; }
+.obj-opt > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.obj-opt b { font-size: 14px; }
+.obj-opt .obj-ico { flex: none; color: var(--mut); background: var(--g); border-radius: 12px; padding: 5px; width: 44px; height: 44px; }
+.obj-opt.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.obj-opt.on .obj-ico { background: var(--ink); color: var(--w); }
+.color-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.color-item { background: var(--w); border: 1px solid var(--line); border-radius: 16px; padding: 8px; gap: 10px; }
+@media (max-width: 560px) { .color-grid { grid-template-columns: minmax(0, 1fr); } }
+.color-group { background: var(--g); border-radius: 18px; padding: 14px; }
 
 /* Tabel */
 table.t { width: 100%; border-collapse: collapse; font-size: 14px; }

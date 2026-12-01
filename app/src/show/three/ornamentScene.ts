@@ -191,8 +191,9 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
       scene.add(g);
       // Posisi relatif (dikali setengah lebar/tinggi layar): buket di pinggir, sedikit menyebar.
       const ring = star ? 0.15 : j / Math.max(1, perSide - 1);
-      const hx = side * (0.66 + ring * 0.2 + (rnd(i, 2) - 0.5) * 0.06 + (star ? 0.06 : 0));
-      const hy = -0.02 + (star ? 0.22 : 0.42 * (1 - Math.abs(ring - 0.5) * 1.4)) + (rnd(i, 5) - 0.5) * 0.12;
+      const k = j - perSide; // urutan bintang
+      const hx = star ? side * (0.74 - k * 0.09 + (rnd(i, 2) - 0.5) * 0.04) : side * (0.66 + ring * 0.2 + (rnd(i, 2) - 0.5) * 0.06);
+      const hy = star ? (perSide ? 0.2 : 0.38) - k * 0.42 : -0.02 + 0.42 * (1 - Math.abs(ring - 0.5) * 1.4) + (rnd(i, 5) - 0.5) * 0.12;
       const str = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 12 }, () => new THREE.Vector3())), stringMat);
       str.frustumCulled = false;
       scene.add(str);

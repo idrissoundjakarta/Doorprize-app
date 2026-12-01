@@ -64,3 +64,16 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
     </button>
   );
 }
+
+/** Penanda tempat gambar (kamera + tanda tambah): dipakai di semua tempat yang bisa diisi foto/gambar. */
+export function ImgPh({ size = 26 }: { size?: number }) {
+  return (
+    <span className="img-ph" aria-hidden>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.4-2h5.6l1.4 2h1.3A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" />
+        <circle cx="12" cy="12.5" r="3.4" />
+      </svg>
+      <span className="img-ph-plus">+</span>
+    </span>
+  );
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useLowQuality } from "@/lib/perf";
+import { objColors } from "@/lib/objects";
 import type { Theme } from "@/engine/types";
 import { hexToRgb, isLightPalette } from "@/lib/color";
 import { TEMPLATE_INDEX } from "./presets";
@@ -133,8 +134,9 @@ export function Background({ theme, intensity }: { theme: Theme; intensity: numb
       gl.uniform1i(U.tpl, TEMPLATE_INDEX[th.template]);
       gl.uniform3fv(U.bg1, vec(p.bg1));
       gl.uniform3fv(U.bg2, vec(p.bg2));
-      gl.uniform3fv(U.p, vec(p.primary));
-      gl.uniform3fv(U.p2, vec(p.primary2));
+      // Bokeh/cahaya background = objek, jadi memakai warna objek (bukan warna teks).
+      gl.uniform3fv(U.p, vec(objColors(p).obj));
+      gl.uniform3fv(U.p2, vec(objColors(p).obj2));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     raf = requestAnimationFrame(frame);
