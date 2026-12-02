@@ -2,12 +2,39 @@ import type { Palette } from "@/engine/types";
 import { contrast, hexToRgb, rgbToHex } from "./color";
 
 /**
- * "Acak warna": membuat kombinasi warna yang serasi sebagai referensi mix & match.
- * Kalau warna KV tersedia, warna dasar diambil dari KV supaya hasilnya mendekati identitas klien.
- * Teks selalu dijaga terbaca (kontras cukup terhadap background).
+ * "Acak warna" dari daftar PASANGAN WARNA yang lazim dipakai di KV usaha/acara
+ * (navy–emas, merah–putih, biru muda–pink, dst.), bukan acak bebas.
+ * - Warna dominan (A) → background + objek kedua; warna pasangan (B) → nomor/judul + objek utama.
+ *   Hasilnya dua warna yang berselang-seling (mis. balon dua warna), bukan satu warna mendominasi.
+ * - Kalau warna KV ada, dipilih dari pasangan yang paling mirip dengan warna KV.
+ * - Sedikit variasi tiap acak, dan teks selalu dijaga terbaca.
  */
 
 type Hsl = [number, number, number]; // h 0-360, s 0-1, l 0-1
+
+export type Pairing = { name: string; a: string; b: string; light?: boolean };
+
+/** Pasangan warna (A dominan, B aksen). Light = background terang (pastel/clean). */
+export const PAIRINGS: Pairing[] = [
+  { name: "Navy & Emas", a: "#0B1F4B", b: "#E0B54A" },
+  { name: "Biru tua & Kuning", a: "#0A2A66", b: "#FFD23F" },
+  { name: "Merah & Putih", a: "#B3122E", b: "#FFFFFF" },
+  { name: "Merah & Emas", a: "#8E0E12", b: "#F5C04A" },
+  { name: "Maroon & Champagne", a: "#5C0F1F", b: "#E8CB9A" },
+  { name: "Hitam & Emas", a: "#141414", b: "#D4AF37" },
+  { name: "Emerald & Emas", a: "#0F5A43", b: "#D9B45A" },
+  { name: "Ungu & Emas", a: "#3D1F6B", b: "#E9C46A" },
+  { name: "Teal & Coral", a: "#0E5E6F", b: "#FF7F6B" },
+  { name: "Tosca & Kuning", a: "#0B6E6E", b: "#F4D35E" },
+  { name: "Navy & Oranye", a: "#0B2545", b: "#FF8C32" },
+  { name: "Biru elektrik & Perak", a: "#0039A6", b: "#DCE2EC" },
+  { name: "Ungu & Pink neon", a: "#2A1450", b: "#FF4FB8" },
+  { name: "Biru muda & Pink", a: "#CFE6F7", b: "#E86A9A", light: true },
+  { name: "Krem & Coklat", a: "#F4EBDD", b: "#7A4E2D", light: true },
+  { name: "Putih & Biru", a: "#F3F7FC", b: "#1F4E9E", light: true },
+  { name: "Pink & Rose gold", a: "#FAE3E8", b: "#B9766A", light: true },
+  { name: "Mint & Hijau tua", a: "#E3F4EC", b: "#1E6B4F", light: true },
+];
 
 function hslToHex([h, s, l]: Hsl): string {
   const f = (n: number) => {
@@ -27,53 +54,77 @@ function hexToHsl(hex: string): Hsl {
   return [h * 60, s, l];
 }
 
-const between = (r: () => number, a: number, b: number) => a + (b - a) * r();
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const wrap = (h: number) => ((h % 360) + 360) % 360;
+const hueDist = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+const shade = ([h, s, l]: Hsl, dl: number, ds = 0, dh = 0): string => hslToHex([wrap(h + dh), clamp01(s + ds), clamp01(l + dl)]);
 
 /** Naik/turunkan terang warna sampai kontrasnya terhadap background cukup. */
-function ensureContrast(fg: Hsl, bg: string, min: number, lighter: boolean): string {
-  const c = [...fg] as Hsl;
-  for (let i = 0; i < 30 && contrast(hexToRgb(hslToHex(c)), hexToRgb(bg)) < min; i++) c[2] = Math.max(0, Math.min(1, c[2] + (lighter ? 0.025 : -0.025)));
+function ensureContrast(fg: string, bg: string, min: number): string {
+  const c = hexToHsl(fg);
+  const lighter = hexToHsl(bg)[2] < 0.5;
+  for (let i = 0; i < 40 && contrast(hexToRgb(hslToHex(c)), hexToRgb(bg)) < min; i++) c[2] = clamp01(c[2] + (lighter ? 0.025 : -0.025));
   return hslToHex(c);
 }
 
-export const SCHEMES = ["senada", "komplementer", "analog", "triad"] as const;
+/** Seberapa mirip pasangan ini dengan warna KV (makin kecil makin mirip). */
+function kvDistance(p: Pairing, kv: string[]): number {
+  const cols = kv.map(hexToHsl);
+  const score = (hex: string) => {
+    const c = hexToHsl(hex);
+    return Math.min(
+      ...cols.map((k) => {
+        // Warna netral (hitam/putih/abu) dibandingkan dari terangnya; warna berwarna dari hue-nya.
+        if (c[1] < 0.15 || k[1] < 0.15) return Math.abs(c[2] - k[2]) * 180 + (c[1] < 0.15 && k[1] < 0.15 ? 0 : 60);
+        return hueDist(c[0], k[0]) + Math.abs(c[2] - k[2]) * 60;
+      }),
+    );
+  };
+  return score(p.a) + score(p.b);
+}
 
-export function randomPalette(opts: { light: boolean; kv?: string[]; rnd?: () => number }): Palette {
-  const r = opts.rnd ?? Math.random;
-  // Hue dasar: dari salah satu warna KV (yang cukup berwarna), atau acak.
-  const kvHsl = (opts.kv ?? []).map(hexToHsl).filter((c) => c[1] > 0.12);
-  const base = kvHsl.length ? kvHsl[Math.floor(r() * kvHsl.length)] : ([r() * 360, between(r, 0.35, 0.7), 0.5] as Hsl);
-  const h = base[0];
-  const scheme = SCHEMES[Math.floor(r() * SCHEMES.length)];
-  const accentHue = scheme === "senada" ? h : scheme === "komplementer" ? h + 180 : scheme === "analog" ? h + between(r, 25, 45) : h + 120;
-  // Objek: ambil warna KV lain kalau ada, supaya objek & teks tidak sama persis.
-  const other = kvHsl.length > 1 ? kvHsl[Math.floor(r() * kvHsl.length)] : null;
-  const objHue = other ? other[0] : scheme === "triad" ? h + 240 : accentHue + between(r, -20, 20);
-  const bgSat = Math.min(0.6, Math.max(0.18, base[1] * between(r, 0.5, 0.9)));
-
-  if (opts.light) {
-    const bg1 = hslToHex([wrap(h), bgSat, between(r, 0.94, 0.97)]);
-    const bg2 = hslToHex([wrap(h), bgSat, between(r, 0.82, 0.88)]);
-    const primary = ensureContrast([wrap(accentHue), between(r, 0.55, 0.75), between(r, 0.4, 0.48)], bg1, 3.2, false);
+/** Ubah satu pasangan menjadi palet lengkap (dengan sedikit variasi). */
+export function paletteFromPairing(p: Pairing, rnd: () => number = Math.random): Palette {
+  const j = (x: number) => (rnd() - 0.5) * x; // variasi kecil
+  const A = hexToHsl(p.a), B = hexToHsl(p.b);
+  if (p.light) {
+    const bg1 = shade(A, 0.02 + j(0.02), j(0.06), j(6));
+    const bg2 = shade(A, -0.08 + j(0.03), 0.05, j(6));
+    const primary = ensureContrast(shade(B, j(0.04), 0, j(6)), bg1, 3.2);
     return {
       bg1, bg2, primary,
-      primary2: hslToHex([wrap(accentHue + 12), between(r, 0.6, 0.8), 0.6]),
-      text: ensureContrast([wrap(h), 0.25, 0.14], bg1, 9, false),
-      muted: ensureContrast([wrap(h), 0.15, 0.42], bg1, 4.5, false),
-      obj: hslToHex([wrap(objHue), between(r, 0.5, 0.75), between(r, 0.45, 0.58)]),
-      obj2: hslToHex([wrap(objHue + 10), between(r, 0.55, 0.8), between(r, 0.66, 0.76)]),
+      primary2: shade(B, 0.16, -0.05),
+      text: ensureContrast(shade(B, -0.3, -0.2), bg1, 9),
+      muted: ensureContrast(shade(B, -0.05, -0.3), bg1, 4.5),
+      obj: shade(B, 0.05 + j(0.04), 0, j(5)),
+      obj2: shade(A, -0.12, 0.15, j(6)),
     };
   }
-  const bg1 = hslToHex([wrap(h), bgSat, between(r, 0.13, 0.2)]);
-  const bg2 = hslToHex([wrap(h), bgSat, between(r, 0.04, 0.07)]);
-  const primary = ensureContrast([wrap(accentHue), between(r, 0.5, 0.75), between(r, 0.6, 0.7)], bg1, 4.5, true);
+  // Background gelap dari warna dominan (hitam tetap hitam, navy tetap navy).
+  const dark = A[2] < 0.3 ? A : ([A[0], A[1], 0.22] as Hsl);
+  const bg1 = shade(dark, Math.min(0.06, 0.24 - dark[2]) + j(0.03), j(0.05), j(5));
+  const bg2 = shade(dark, -Math.min(dark[2] * 0.7, 0.14), 0.02, j(5));
+  const primary = ensureContrast(shade(B, j(0.04), 0, j(5)), bg1, 4.5);
+  const textHue: Hsl = B[1] < 0.15 ? [A[0], 0.15, 0.96] : [B[0], 0.25, 0.95];
   return {
     bg1, bg2, primary,
-    primary2: hslToHex([wrap(accentHue + 8), between(r, 0.6, 0.85), between(r, 0.8, 0.88)]),
-    text: ensureContrast([wrap(h), 0.2, 0.95], bg1, 10, true),
-    muted: ensureContrast([wrap(h), 0.18, 0.72], bg1, 4.5, true),
-    obj: hslToHex([wrap(objHue), between(r, 0.5, 0.75), between(r, 0.55, 0.66)]),
-    obj2: hslToHex([wrap(objHue + 10), between(r, 0.55, 0.85), between(r, 0.75, 0.85)]),
+    primary2: shade(B, B[2] > 0.85 ? -0.02 : 0.18, -0.08),
+    text: ensureContrast(hslToHex(textHue), bg1, 10),
+    muted: ensureContrast(hslToHex([A[0], 0.2, 0.74]), bg1, 4.5),
+    obj: shade(B, j(0.04), 0, j(5)),
+    // Objek kedua = warna dominan versi terang → objek berselang-seling dua warna.
+    obj2: A[1] < 0.15 ? shade(B, 0.25, -0.15) : shade(A, Math.max(0, 0.55 - A[2]) + j(0.05), 0.1, j(6)),
   };
+}
+
+/**
+ * Pilih pasangan warna secara acak (tidak sama dengan sebelumnya).
+ * Dengan warna KV: diambil dari 4 pasangan yang paling mirip dengan KV.
+ */
+export function randomPalette(opts: { kv?: string[]; last?: string; rnd?: () => number }): { palette: Palette; name: string } {
+  const r = opts.rnd ?? Math.random;
+  let pool = PAIRINGS.filter((p) => p.name !== opts.last);
+  if (opts.kv?.length) pool = [...pool].sort((x, y) => kvDistance(x, opts.kv!) - kvDistance(y, opts.kv!)).slice(0, 4);
+  const pick = pool[Math.floor(r() * pool.length)];
+  return { palette: paletteFromPairing(pick, r), name: pick.name };
 }

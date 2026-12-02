@@ -23,13 +23,14 @@ function ornamentsFor(state: ShowState, grand: boolean, low: boolean): OrnamentO
     curls = 6;
     confettiCount = 420;
   } else if (template === "navy") {
-    balloons = [`metal:${p.primary}`, pearl, `metal:${champagne}`];
+    balloons = [`metal:${p.primary}`, pearl, `metal:${p.primary2}`];
     stars = 0;
     gifts = 2;
     curls = 2;
     confettiCount = 220;
   } else {
-    balloons = [`metal:${p.primary}`, pearl, `metal:${champagne}`, pearl];
+    // Selang-seling: objek utama, mutiara, objek kedua (warna dominan KV), mutiara.
+    balloons = [`metal:${p.primary}`, pearl, `metal:${p.primary2}`, pearl];
     stars = 1;
     gifts = 4;
     curls = 4;
