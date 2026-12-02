@@ -52,10 +52,11 @@ export function styleOf(state: ShowState, s: number, p: number): DrawStyle {
 
 /**
  * Jumlah langkah Manual per gaya: per digit (Buka digit, Debu emas, Sorot cahaya),
- * atau 2 langkah dramatis (Slot reel: perlambat → stop; Amplop: buka segel → keluarkan kartu; Kado: goyang → buka).
+ * atau langkah dramatis (Slot reel: perlambat → stop; Amplop: buka segel → keluarkan kartu (terbalik) → balik kartu; Kado: goyang → buka).
  */
 export function manualSteps(style: DrawStyle, number: string): number {
-  return style === "digit" || style === "debu" || style === "sorot" ? lockablePositions(number) : 2;
+  if (style === "digit" || style === "debu" || style === "sorot") return lockablePositions(number);
+  return style === "amplop" ? 3 : 2;
 }
 
 /** Label tombol operator untuk langkah Manual berikutnya (k = 0 untuk langkah pertama). */
@@ -70,7 +71,7 @@ export function manualStepLabel(style: DrawStyle, k: number): string {
     case "reel":
       return ["Perlambat", "Stop!"][k] ?? "Stop!";
     case "amplop":
-      return ["Buka segel", "Keluarkan kartu"][k] ?? "Keluarkan kartu";
+      return ["Buka segel", "Keluarkan kartu", "Balik kartu"][k] ?? "Balik kartu";
     case "kado":
       return ["Goyang makin kencang", "Buka kado!"][k] ?? "Buka kado!";
   }

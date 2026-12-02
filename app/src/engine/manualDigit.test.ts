@@ -116,18 +116,24 @@ describe("Mode Manual (aba-aba MC)", () => {
     expect(manualSteps("debu", "12345")).toBe(5);
     expect(manualSteps("sorot", "12 34")).toBe(4);
     expect(manualSteps("reel", "12345")).toBe(2);
-    expect(manualSteps("amplop", "1")).toBe(2);
+    expect(manualSteps("amplop", "1")).toBe(3);
+    expect(manualStepLabel("amplop", 2)).toBe("Balik kartu");
     expect(manualSteps("kado", "123")).toBe(2);
     expect(manualStepLabel("kado", 1)).toBe("Buka kado!");
     expect(manualStepLabel("amplop", 0)).toBe("Buka segel");
   });
 
-  it("Amplop & Kado Manual: menunggu, 2 klik, lalu reveal", () => {
+  it("Amplop (3 klik) & Kado (2 klik) Manual: menunggu, lalu reveal", () => {
     for (const style of ["amplop", "kado"] as const) {
       let s = toDraw(createShow([{ id: "s", name: "S", prizes: [{ id: "a", name: "A", qty: 1, style }] }], people(["347"]), { ...DEFAULT_SETTINGS, drawMode: "manual" }, t));
       s = reduce(s, { type: "AUTO_DONE", seq: s.sceneSeq, now: (t += 30_000) });
       expect(s.scene.kind).toBe("draw");
       s = next(next(s, DIGIT_LOCK_MS + 1), DIGIT_LOCK_MS + 1);
+      if (style === "amplop") {
+        // Kartu sudah keluar tapi masih terbalik: belum boleh ke layar pemenang.
+        expect(auto(s).scene.kind).toBe("draw");
+        s = next(s, DIGIT_LOCK_MS + 1);
+      }
       expect(auto(s).scene.kind).toBe("reveal");
     }
   });

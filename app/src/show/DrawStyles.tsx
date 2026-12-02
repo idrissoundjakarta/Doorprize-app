@@ -23,8 +23,8 @@ export type DrawProps = { state: ShowState; winner: Participant; p: number; t: n
 /** Rencana Manual untuk gaya yang digerakkan progres: posisi awal (menunggu), lalu target tiap langkah. */
 type Plan = { start: { to: number; ms: number }; steps: { to: number; ms: number }[] };
 export const MANUAL_PLAN: Partial<Record<DrawStyle, Plan>> = {
-  // Amplop: tiba & melayang tertutup → buka segel → keluarkan kartu
-  amplop: { start: { to: 0.3, ms: 1800 }, steps: [{ to: 0.5, ms: 1300 }, { to: 1, ms: 2000 }] },
+  // Amplop: tiba & melayang tertutup → buka segel → keluarkan kartu (masih terbalik) → balik kartu
+  amplop: { start: { to: 0.3, ms: 1800 }, steps: [{ to: 0.5, ms: 1300 }, { to: 0.8, ms: 1700 }, { to: 1, ms: 1500 }] },
   // Kado: jatuh & bergoyang pelan → goyang makin kencang → buka kado
   kado: { start: { to: 0.42, ms: 2600 }, steps: [{ to: 0.68, ms: 1500 }, { to: 1, ms: 2200 }] },
 };
@@ -228,26 +228,41 @@ function Amplop({ state, winner, p, t, audio, manual }: DrawProps) {
   const a = easeOut(seg(p, 0, 0.3)); // amplop mendekat
   const seal = seg(p, 0.3, 0.38);
   const flap = easeInOut(seg(p, 0.36, 0.5));
-  const card = easeInOut(seg(p, 0.5, 0.82));
-  const zoom = easeInOut(seg(p, 0.84, 1));
-  const opened = p >= 0.33 ? 1 : 0;
-  useHitOn(opened, audio && !manual, 1);
+  const card = easeInOut(seg(p, 0.5, 0.7)); // kartu naik keluar dari amplop (sisi belakang menghadap penonton)
+  const lift = easeInOut(seg(p, 0.7, 0.8)); // kartu terangkat ke depan amplop, masih terbalik
+  const flip = easeInOut(seg(p, 0.82, 0.94)); // kartu dibalik: nomor terlihat
+  const zoom = easeInOut(seg(p, 0.94, 1));
+  // Auto: "hit" saat segel terbuka dan saat kartu dibalik (Manual: bunyi per langkah dari ShowView).
+  useHitOn((p >= 0.33 ? 1 : 0) + (p >= 0.88 ? 1 : 0), audio && !manual, 2);
   useEffect(() => {
     if (audio) sfxSwell();
   }, [audio]);
   const float = Math.sin(t * 1.6) * 0.6 * (1 - card);
+  // Manual, menunggu "Balik kartu": kartu bergoyang pelan & tepinya berkilau.
+  const waitFlip = manual && manual.revealed === 2 && p >= 0.79 && flip === 0;
+  const wobble = waitFlip ? Math.sin(t * 3.2) * 2.2 : 0;
   // Manual, menunggu "Buka segel": segel berdenyut menahan ketegangan.
   const sealPulse = manual && manual.revealed === 0 && p >= 0.29 ? 1 + Math.sin(t * 5) * 0.08 : 1;
   return (
     <div className="env-stage" style={{ transform: `translateY(${(1 - a) * 40 + float + card * 10}cqmin) scale(${0.6 + 0.4 * a + zoom * 0.12})`, opacity: a }}>
       <div className="env">
         <div className="env-back" />
-        <div className="env-card" style={{ transform: `translateY(${-card * 62}%)`, opacity: flap > 0.55 ? 1 : 0 }}>
-          <div className="env-lbl">PEMENANG</div>
-          <div className="env-rule" />
-          <div className="env-num" style={{ fontSize: fit(winner.number, 17, 34) }}>{winner.number}</div>
-          <div className="env-rule" />
-          <div className="env-prize">{prize?.name}</div>
+        <div
+          className={`env-card ${waitFlip ? "tense" : ""}`}
+          style={{ transform: `translateY(${-card * 62 - lift * 14}%) scale(${1 + lift * 0.12}) rotate(${wobble}deg)`, opacity: flap > 0.55 ? 1 : 0, zIndex: lift > 0.35 ? 6 : 2 }}
+        >
+          <div className="env-card-inner" style={{ transform: `rotateY(${180 + flip * 180}deg)` }}>
+            <div className="env-face">
+              <div className="env-lbl">PEMENANG</div>
+              <div className="env-rule" />
+              <div className="env-num" style={{ fontSize: fit(winner.number, 17, 34) }}>{winner.number}</div>
+              <div className="env-rule" />
+              <div className="env-prize">{prize?.name}</div>
+            </div>
+            <div className="env-cardback">
+              <div className="env-cardback-mark">★</div>
+            </div>
+          </div>
         </div>
         <div className="env-front" />
         <div className="env-flap" style={{ transform: `rotateX(${flap * 180}deg)`, zIndex: flap > 0.5 ? 0 : 4 }} />

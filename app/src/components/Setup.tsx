@@ -738,7 +738,7 @@ function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings
             <ul>
               <li><b>Buka digit · Debu emas · Sorot cahaya</b> — satu digit per aba-aba</li>
               <li><b>Slot reel</b> — Perlambat → Stop!</li>
-              <li><b>Amplop emas</b> — Buka segel → Keluarkan kartu</li>
+              <li><b>Amplop emas</b> — Buka segel → Keluarkan kartu (masih terbalik) → Balik kartu</li>
               <li><b>Kado kejutan</b> — Goyang makin kencang → Buka kado!</li>
             </ul>
             <div className="small muted">Pemenang sudah diundi sebelum animasi mulai, jadi waktu klik tidak mengubah hasil.</div>
