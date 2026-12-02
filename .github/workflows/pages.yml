@@ -1,9 +1,13 @@
-# Build aplikasi dan terbitkan ke GitHub Pages setiap ada push.
+# Terbitkan ke GitHub Pages:
+# - versi utama (branch main)      → https://<akun>.github.io/<repo>/
+# - versi uji   (branch staging)   → https://<akun>.github.io/<repo>/staging/
+# Selalu berjalan dari main (aturan environment github-pages). Push ke staging memicu workflow ini
+# lewat staging-preview.yml, lalu kedua versi dibangun ulang bersamaan.
 name: Deploy prototipe ke GitHub Pages
 
 on:
   push:
-    branches: [main, claude/new-session-usti30]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,25 +22,41 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: staging
+          path: staging
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: npm ci
-      - run: npx vitest run
-      - run: npm run build
+          cache-dependency-path: |
+            main/app/package-lock.json
+            staging/app/package-lock.json
+      - name: Build versi utama (main)
+        working-directory: main/app
+        run: npm ci && npx vitest run && npm run build
         env:
           NEXT_BASE_PATH: /${{ github.event.repository.name }}
-      - run: touch out/.nojekyll
+      - name: Build versi uji (staging)
+        working-directory: staging/app
+        run: npm ci && npx vitest run && npm run build
+        env:
+          NEXT_BASE_PATH: /${{ github.event.repository.name }}/staging
+          NEXT_PUBLIC_APP_NS: staging
+      - name: Gabungkan (staging di subfolder /staging)
+        run: |
+          mkdir -p main/app/out/staging
+          cp -r staging/app/out/. main/app/out/staging/
+          touch main/app/out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app/out
+          path: main/app/out
 
   deploy:
     needs: build

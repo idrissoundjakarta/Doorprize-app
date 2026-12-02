@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from "@/engine/sample";
+import { NS, ns } from "./ns";
 import type { ShowState } from "@/engine/types";
 
 /**
@@ -6,7 +7,7 @@ import type { ShowState } from "@/engine/types";
  * Data lama dari localStorage (prototipe awal) dipindahkan otomatis.
  * Kalau nanti dibungkus jadi aplikasi desktop, cukup file ini yang diganti.
  */
-const DB = "doorprize";
+const DB = ns("doorprize");
 const STORE = "kv";
 const KEY = "show";
 const LEGACY_KEY = "doorprize.show.v1";
@@ -50,6 +51,7 @@ export async function loadShow(): Promise<ShowState | null> {
     /* lanjut ke data lama */
   }
   try {
+    if (NS) return null; // data lama (prototipe awal) hanya milik versi utama
     const raw = localStorage.getItem(LEGACY_KEY);
     if (raw) return normalize(JSON.parse(raw) as ShowState);
   } catch {

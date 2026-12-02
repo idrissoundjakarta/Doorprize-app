@@ -1,0 +1,18 @@
+# Setiap ada push ke branch staging: jalankan ulang deploy Pages (dari main),
+# yang membangun versi utama dan versi staging (/staging/) sekaligus.
+name: Perbarui pratinjau staging
+
+on:
+  push:
+    branches: [staging]
+
+permissions:
+  actions: write
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

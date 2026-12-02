@@ -27,6 +27,6 @@ for (const p of walk(OUT).sort()) {
 }
 const version = hash.digest("hex").slice(0, 12);
 const tpl = readFileSync(new URL("./sw.template.js", import.meta.url), "utf8");
-writeFileSync(join(OUT, "sw.js"), tpl.replace("__VERSION__", version).replace("__FILES__", JSON.stringify(files)));
+writeFileSync(join(OUT, "sw.js"), tpl.replace("__NS__", process.env.NEXT_PUBLIC_APP_NS || "").replace("__VERSION__", version).replace("__FILES__", JSON.stringify(files)));
 const kb = Math.round(files.reduce((n, f) => n + statSync(join(OUT, f.endsWith("/") || f === "./" ? join(f, "index.html") : f)).size, 0) / 1024);
 console.log(`sw.js: versi ${version}, ${files.length} file (${kb} KB) disiapkan untuk offline`);

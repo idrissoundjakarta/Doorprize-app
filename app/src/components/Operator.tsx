@@ -18,6 +18,7 @@ import { SoloShow } from "./SoloShow";
 import { Welcome } from "./Welcome";
 import { BackupCard } from "./Backup";
 import { resetAutoLow, useAutoLow } from "@/lib/perf";
+import { NS, ns } from "@/lib/ns";
 import { Dialog, Logo, useToast } from "./ui";
 import { useOffline, type OfflineStatus } from "@/lib/pwa";
 
@@ -214,7 +215,7 @@ export function Operator() {
     } catch {
       /* izin ditolak: buka biasa, operator seret ke LED lalu tekan F */
     }
-    window.open(url, "doorprize-show", features);
+    window.open(url, ns("doorprize-show"), features);
   };
 
   const exportCsv = async () => {
@@ -232,6 +233,7 @@ export function Operator() {
           <button className={tab === "setup" ? "on" : ""} onClick={() => setTab("setup")}>Setup</button>
           <button className={tab === "show" ? "on" : ""} onClick={() => setTab("show")}>Show</button>
         </div>
+        {NS && <span className="chip c-info" title="Versi uji: datanya terpisah dari versi utama">⚑ Versi {NS.toUpperCase()}</span>}
         {state.sample && <span className="chip c-warn">! Data contoh</span>}
         {state.rehearsal && <span className="chip c-info"><span className="dot" style={{ background: "var(--info-t)" }} />Mode gladi</span>}
         <div className="grow" />

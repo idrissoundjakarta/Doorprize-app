@@ -1,4 +1,5 @@
 import type { ShowState } from "@/engine/types";
+import { ns } from "./ns";
 
 /**
  * Jalur komunikasi jendela operator ↔ jendela show (di laptop yang sama).
@@ -13,7 +14,7 @@ export type Message =
   | { t: "alive"; w?: number; h?: number } // detak jantung dari jendela show (+ ukuran layarnya dalam piksel)
   | { t: "cmd"; cmd: Command };
 
-export const CHANNEL = "doorprize-show";
+export const CHANNEL = ns("doorprize-show");
 
 export function openChannel(onMessage: (m: Message) => void): { send: (m: Message) => void; close: () => void } {
   const ch = new BroadcastChannel(CHANNEL);

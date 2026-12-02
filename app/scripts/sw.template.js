@@ -2,7 +2,10 @@
    Dibuat otomatis oleh scripts/gen-sw.mjs setelah build. */
 const VERSION = "__VERSION__";
 const FILES = __FILES__;
-const CACHE = "doorprize-" + VERSION;
+const NS = "__NS__"; // kosong = versi utama, "staging" = versi uji
+const CACHE = NS ? `doorprize-${NS}-${VERSION}` : `doorprize-${VERSION}`;
+// Salinan milik versi ini saja (versi utama tidak menghapus salinan staging, dan sebaliknya).
+const MINE = NS ? new RegExp(`^doorprize-${NS}-[0-9a-f]{12}$`) : /^doorprize-[0-9a-f]{12}$/;
 const scopeUrl = (p) => new URL(p, self.registration.scope).toString();
 
 self.addEventListener("install", (e) => {
@@ -23,7 +26,7 @@ self.addEventListener("activate", (e) => {
       const open = await self.clients.matchAll({ includeUncontrolled: true });
       if (open.length <= 1) {
         const keys = await caches.keys();
-        await Promise.all(keys.filter((k) => k.startsWith("doorprize-") && k !== CACHE).map((k) => caches.delete(k)));
+        await Promise.all(keys.filter((k) => MINE.test(k) && k !== CACHE).map((k) => caches.delete(k)));
       }
     })(),
   );
@@ -36,6 +39,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Versi utama tidak mengurus halaman versi staging (staging punya service worker sendiri).
+  if (!NS && url.pathname.startsWith(new URL("staging/", self.registration.scope).pathname)) return;
 
   if (req.mode === "navigate") {
     // Halaman: coba internet sebentar (versi terbaru), kalau tidak ada/lambat pakai salinan.

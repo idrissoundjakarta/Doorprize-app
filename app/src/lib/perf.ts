@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Theme } from "@/engine/types";
+import { ns } from "./ns";
 
 /**
  * Mode hemat otomatis: tiap jendela yang menampilkan show mengukur sendiri kelancaran
@@ -11,7 +12,7 @@ import type { Theme } from "@/engine/types";
  * Tidak kembali naik sendiri (supaya tidak naik-turun di tengah acara). Diingat di perangkat
  * ini, jadi saat dibuka lagi langsung hemat; operator bisa mengembalikannya.
  */
-const KEY = "doorprize.autoLow";
+const KEY = ns("doorprize.autoLow");
 const MIN_FPS = 38; // di bawah ini mulai terasa patah-patah
 const BAD_SECONDS = 3; // berapa detik berturut-turut sebelum diturunkan
 const WARMUP_MS = 3000; // abaikan detik-detik awal (memuat, kompilasi efek)

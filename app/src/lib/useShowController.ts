@@ -7,9 +7,10 @@ import { emptyShow, sampleShow } from "@/engine/sample";
 import type { Action, ShowState } from "@/engine/types";
 import { openChannel, type Command, type Message } from "./channel";
 import { loadShow, requestPersistence, saveShow } from "./storage";
+import { ns } from "./ns";
 
 export const HANGUS_WINDOW_MS = 3000;
-const OPERATOR_LOCK = "doorprize-operator";
+const OPERATOR_LOCK = ns("doorprize-operator");
 
 /**
  * Peran jendela operator ini:
