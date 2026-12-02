@@ -228,3 +228,7 @@ Sebelum brainstorming, sempat dibuat prototipe satu file HTML. Kalau saya upload
    - Hanya **cold spark (percikan emas)**; semburan api ditolak karena terkesan murah.
    - Layar pemenang: 4 air mancur dari bawah (2 tinggi di pinggir, 2 pendek di dalam), penuh ±2,5 dtk lalu mengecil supaya MC bisa bicara, padam ±9 dtk. Suara desis + letupan kecil. Warna ikut palet objek.
    - Pengaturan: bawaan **Hanya Grand prize** (Semua pemenang / Tidak ada), bisa diubah per hadiah (Percikan: ikut acara / ya / tidak).
+10. Uji sebelum launch & alur branch (2 Des 2026):
+    - Uji LED (otomatis, browser): 1920×640 (3:1), 1920×1080, 1024×768 → area show 16:9 di tengah, frame rapi, teks pemenang tidak terpotong, tata letak ikut berubah tanpa refresh. Nama panjang dibatasi 60% lebar supaya tidak menimpa ornamen.
+    - Uji clicker lewat keyboard: PageDown/→/Spasi lanjut, PageUp mundur, B layar hitam, H×2 hangus (hanya di layar pemenang), Manual satu tekan = satu digit, tombol ditahan = satu tekan. Uji fisik (clicker & LED asli) tetap perlu.
+    - **Branch:** `staging` untuk semua otak-atik; `main` = production (nanti di Vercel), hanya di-merge dari `staging` setelah dites. Sampai pindah ke Vercel, GitHub Pages masih dari `main`.

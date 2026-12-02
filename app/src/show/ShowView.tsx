@@ -229,7 +229,7 @@ function SceneContent({ state, audio }: { state: ShowState; audio: boolean }) {
         <div className="stack reveal">
           <div className="kicker a-up">Selamat</div>
           <div className="big-number gold-text hit glow" style={{ fontSize: fit(who.number, 28, 78) }}>{who.number}</div>
-          {who.name && <div className="name a-up d2" style={{ fontSize: fit(who.name, 8, 80) }}>{who.name}</div>}
+          {who.name && <div className="name a-up d2" style={{ fontSize: fit(who.name, 8, 60) }}>{who.name}</div>}
           {who.info && <div className="sub a-up d3">{who.info}</div>}
           <div className="pill a-up d4">{prize.name}</div>
         </div>
