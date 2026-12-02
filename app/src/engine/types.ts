@@ -14,6 +14,8 @@ export type Prize = {
   qty: number;
   /** Foto hadiah (data URL, sudah dikecilkan). */
   photo?: string;
+  /** Percikan emas di layar pemenang hadiah ini (kosong = ikut pengaturan acara). */
+  pyro?: boolean;
   /** Foto produk tanpa latar (PNG transparan): tampil tanpa kartu, langsung berdiri di podium. */
   cutout?: boolean;
   /** Gaya undian khusus hadiah ini (kosong = ikut pengaturan acara). */
@@ -65,7 +67,9 @@ export type Palette = {
 /** Objek di layar yang bisa dipilih user. */
 export type ShowcaseObject = "bertingkat" | "tunggal" | "kotak" | "tanpa";
 export type RevealObject = "balon" | "kado" | "bintang" | "confetti" | "polos";
-export type SceneObjects = { showcase: ShowcaseObject; reveal: RevealObject };
+/** Percikan emas (cold spark) di layar pemenang: hanya sesi Grand prize, semua pemenang, atau tidak ada. */
+export type PyroMode = "grand" | "semua" | "tidak";
+export type SceneObjects = { showcase: ShowcaseObject; reveal: RevealObject; pyro?: PyroMode };
 
 export type Theme = {
   template: Template;

@@ -5,13 +5,14 @@ import { SCENE_MOOD, TEMPO_MS, eligible, manualSteps, getDraw, getParticipant, g
 import type { Prize, ShowState } from "@/engine/types";
 import { fit } from "@/lib/fit";
 import { isLightPalette } from "@/lib/color";
-import { isGrandSession, objColors, objectsOf } from "@/lib/objects";
+import { isGrandSession, objColors, objectsOf, pyroOn } from "@/lib/objects";
+import { Pyro } from "./Pyro";
 import { Background } from "./Background";
 import { Confetti } from "./Confetti";
 import { Ornaments3D } from "./Ornaments3D";
 import { Podium3D } from "./Podium3D";
 import { DrawStyleView, MANUAL_PLAN, planProgress, useClock, useHitOn } from "./DrawStyles";
-import { setVolume, sfxFanfare, sfxRise, sfxSwell } from "./sound";
+import { setVolume, sfxFanfare, sfxRise, sfxSpark, sfxSwell } from "./sound";
 import { startPerfMonitor, useAutoLow, useLowQuality } from "@/lib/perf";
 
 /**
@@ -62,7 +63,10 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
     if (!audio || !state.settings.sound || Date.now() - state.sceneAt > 1200) return;
     if (sc.kind === "opener") sfxSwell();
     if (sc.kind === "draw") sfxRise(TEMPO_MS[state.settings.tempo] / 1000);
-    if (sc.kind === "reveal") sfxFanfare(grand);
+    if (sc.kind === "reveal") {
+      sfxFanfare(grand);
+      if (pyroOn(state, sc.session, sc.prize)) sfxSpark();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.sceneSeq]);
 
@@ -84,11 +88,13 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
     return [obj, obj2, pal.primary, pal.text, ...(grand ? ["#ffffff"] : [])];
   }, [pal, grand]);
   const objects = objectsOf(state);
+  const pyro = sc.kind === "reveal" && pyroOn(state, sc.session, sc.prize);
 
   return (
     <div className={`stage ${isLightPalette(pal) ? "light" : "dark"}`} style={vars}>
       {!bare && <Background theme={th} intensity={intensity} />}
       {sc.kind === "reveal" && !state.blank && objects.reveal !== "polos" && <Ornaments3D key={`o${state.sceneSeq}`} state={state} grand={grand} />}
+      {sc.kind === "reveal" && !state.blank && pyro && <Pyro sceneAt={state.sceneAt} seed={state.sceneSeq} color={objColors(pal).obj} glow={objColors(pal).obj2} light={isLightPalette(pal)} low={low} />}
       {sc.kind === "reveal" && !state.blank && objects.reveal !== "polos" && <Confetti key={state.sceneSeq} colors={confettiColors} seed={state.sceneSeq} big={grand} low={low} />}
 
       <Brand state={state} compact={sc.kind === "draw" || sc.kind === "reveal"} />

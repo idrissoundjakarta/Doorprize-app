@@ -173,6 +173,7 @@
 @keyframes upCenter { from { opacity: 0; transform: translate(-50%, 3cqmin); } to { opacity: 1; transform: translateX(-50%); } }
 
 /* Ornamen 3D di layar pemenang (di belakang teks, di depan background) */
+.pyro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 .ornament-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
 /* ================= Kanvas LED (frame di luar area show 16:9) ================= */

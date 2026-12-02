@@ -224,3 +224,7 @@ Sebelum brainstorming, sempat dibuat prototipe satu file HTML. Kalau saya upload
    - **Foto produk tanpa latar (PNG transparan)** terdeteksi otomatis → tampil tanpa kartu, langsung berdiri di podium. Hapus latar otomatis di aplikasi tidak dikerjakan (berat, hasil tidak selalu rapi).
    - **Kado kejutan** saat dibuka: tutup terlempar, dinding mekar seperti kelopak, kilatan + sinar memancar, kado mini/hati/bintang/pita emas menyembur ke kiri-kanan lalu melayang, confetti foil. Terang sesaat lalu meredup supaya angka terbaca. Referensi stok hanya inspirasi.
    - Ditunda: pilihan objek "Panggung + kado" (kado kecil di sekeliling podium).
+9. Percikan emas / pyro (2 Des 2026) ✓:
+   - Hanya **cold spark (percikan emas)**; semburan api ditolak karena terkesan murah.
+   - Layar pemenang: 4 air mancur dari bawah (2 tinggi di pinggir, 2 pendek di dalam), penuh ±2,5 dtk lalu mengecil supaya MC bisa bicara, padam ±9 dtk. Suara desis + letupan kecil. Warna ikut palet objek.
+   - Pengaturan: bawaan **Hanya Grand prize** (Semua pemenang / Tidak ada), bisa diubah per hadiah (Percikan: ikut acara / ya / tidak).

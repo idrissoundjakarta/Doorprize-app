@@ -271,3 +271,12 @@ export const sfxFanfare = (grand = false) => {
     sparkle(1.5, 12, 1318.5, 0.04);
   }
 };
+
+/** Desis percikan cold spark: desis tinggi yang menyembur lalu mengecil, ditambah letupan kecil. */
+export const sfxSpark = () => {
+  noise(0.1, 0.25, 0.22, 3000, 7000, { type: "highpass", swell: true, wet: 0.3 }); // "pssshh" awal
+  noise(0.3, 4.5, 0.16, 9000, 5000, { type: "highpass", wet: 0.35 });
+  noise(0.3, 4.5, 0.12, 9000, 5000, { type: "highpass", wet: 0.35, pan: -0.7 });
+  noise(0.3, 4.5, 0.12, 9000, 5000, { type: "highpass", wet: 0.35, pan: 0.7 });
+  for (let i = 0; i < 26; i++) noise(0.3 + i * 0.12 + Math.sin(i * 5.3) * 0.05, 0.025, 0.12 * (1 - i / 30), 6000, 4000, { pan: Math.sin(i * 2.1) * 0.8, wet: 0.2 });
+};

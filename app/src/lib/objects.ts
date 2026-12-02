@@ -1,6 +1,6 @@
-import type { Palette, SceneObjects, Session, ShowState } from "@/engine/types";
+import type { Palette, PyroMode, SceneObjects, Session, ShowState } from "@/engine/types";
 
-export const DEFAULT_OBJECTS: SceneObjects = { showcase: "bertingkat", reveal: "balon" };
+export const DEFAULT_OBJECTS: SceneObjects = { showcase: "bertingkat", reveal: "balon", pyro: "grand" };
 
 export const objectsOf = (state: Pick<ShowState, "settings">): SceneObjects => ({ ...DEFAULT_OBJECTS, ...state.settings.objects });
 
@@ -24,3 +24,18 @@ export const REVEAL_INFO: Record<SceneObjects["reveal"], { label: string; desc: 
   confetti: { label: "Confetti saja", desc: "Hujan confetti foil, tanpa objek lain" },
   polos: { label: "Polos", desc: "Tanpa objek & confetti, paling bersih" },
 };
+
+export const PYRO_INFO: Record<PyroMode, { label: string; desc: string }> = {
+  grand: { label: "Hanya Grand prize", desc: "Momen hadiah utama terasa paling spesial" },
+  semua: { label: "Semua pemenang", desc: "Setiap pemenang disambut percikan" },
+  tidak: { label: "Tidak ada", desc: "Tanpa percikan" },
+};
+
+/** Apakah layar pemenang hadiah ini memakai percikan emas? Pengaturan per hadiah mengalahkan pengaturan acara. */
+export function pyroOn(state: Pick<ShowState, "settings" | "sessions">, session: number, prize: number): boolean {
+  const s = state.sessions[session];
+  const p = s?.prizes[prize];
+  if (p?.pyro !== undefined) return p.pyro;
+  const mode = objectsOf(state).pyro ?? "grand";
+  return mode === "semua" || (mode === "grand" && isGrandSession(s));
+}

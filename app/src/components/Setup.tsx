@@ -5,10 +5,10 @@ import { TEMPO_MS } from "@/engine/engine";
 import { uid } from "@/engine/rng";
 import { preflight, preflightOk } from "@/engine/preflight";
 import { createShow, emptyShow, generateRange, sampleParticipants, sampleSessions } from "@/engine/sample";
-import type { DrawStyle, Palette, Participant, Session, Settings, ShowState, Template, Theme } from "@/engine/types";
+import type { DrawStyle, Palette, Participant, PyroMode, Session, Settings, ShowState, Template, Theme } from "@/engine/types";
 import { isLightPalette, paletteFromImage } from "@/lib/color";
 import { randomPalette } from "@/lib/randomPalette";
-import { REVEAL_INFO, SHOWCASE_INFO, isGrandSession, objectsOf } from "@/lib/objects";
+import { PYRO_INFO, REVEAL_INFO, SHOWCASE_INFO, isGrandSession, objectsOf } from "@/lib/objects";
 import { fileToDataUrl } from "@/lib/image";
 import { parseRows, readSpreadsheet } from "@/lib/import";
 import { FONTS, STYLE_INFO, TEMPLATE_PRESET } from "@/show/presets";
@@ -654,6 +654,11 @@ function StepSesi({ sessions, setSessions }: { sessions: Session[]; setSessions:
                 <option value="">Gaya: ikut acara</option>
                 {(Object.keys(STYLE_INFO) as DrawStyle[]).map((d) => <option key={d} value={d}>{STYLE_INFO[d].label}</option>)}
               </select>
+              <select className="field" value={p.pyro === undefined ? "" : p.pyro ? "ya" : "tidak"} title="Percikan emas di layar pemenang hadiah ini" onChange={(e) => upd(i, { ...s, prizes: s.prizes.map((x, j) => (j === k ? { ...x, pyro: e.target.value === "" ? undefined : e.target.value === "ya" } : x)) })}>
+                <option value="">Percikan: ikut acara</option>
+                <option value="ya">Percikan: ya</option>
+                <option value="tidak">Percikan: tidak</option>
+              </select>
               <div className="acts">
                 <button className="icon-btn" title="Naik" onClick={() => upd(i, { ...s, prizes: move(s.prizes, k, -1) })}>↑</button>
                 <button className="icon-btn" title="Turun" onClick={() => upd(i, { ...s, prizes: move(s.prizes, k, 1) })}>↓</button>
@@ -710,6 +715,13 @@ function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings
             </button>
           ))}
         </div>
+        <div style={{ marginTop: 6 }}><b style={{ fontSize: 14 }}>Percikan emas</b> <span className="small muted">· air mancur percikan (cold spark) di layar pemenang</span></div>
+        <div className="seg g" style={{ alignSelf: "start" }}>
+          {(Object.keys(PYRO_INFO) as PyroMode[]).map((k) => (
+            <button key={k} className={(objects.pyro ?? "grand") === k ? "on" : ""} onClick={() => setObj({ pyro: k }, "reveal")}>{PYRO_INFO[k].label}</button>
+          ))}
+        </div>
+        <div className="small muted">{PYRO_INFO[objects.pyro ?? "grand"].desc}. Bisa diatur beda per hadiah di langkah Sesi &amp; hadiah.</div>
       </div>
       <div className="card col">
         <div className="lbl">Siapa yang menentukan tempo undian?</div>
