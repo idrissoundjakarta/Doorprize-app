@@ -677,6 +677,16 @@ function StepSesi({ sessions, setSessions }: { sessions: Session[]; setSessions:
 }
 
 // ================= Langkah 5: Gaya undian =================
+/** Langkah Manual per gaya (ditampilkan untuk gaya yang dipilih). */
+const MANUAL_FLOW: Record<DrawStyle, string[]> = {
+  digit: ["Stop digit 1", "Stop digit 2", "…sampai digit terakhir"],
+  debu: ["Bentuk digit 1", "Bentuk digit 2", "…sampai digit terakhir"],
+  sorot: ["Nyalakan digit 1", "Nyalakan digit 2", "…sampai digit terakhir"],
+  reel: ["Perlambat", "Stop!"],
+  amplop: ["Buka segel", "Keluarkan kartu (masih terbalik)", "Balik kartu"],
+  kado: ["Goyang makin kencang", "Buka kado!"],
+};
+
 function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings; setSettings: (p: Partial<Settings>) => void; onPreview: (s: DrawStyle) => void; onPreviewScene: (k: PreviewKind) => void }) {
   const objects = objectsOf({ settings: st });
   const setObj = (patch: Partial<typeof objects>, k: PreviewKind) => {
@@ -686,13 +696,36 @@ function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings
   return (
     <>
       <Head n={6} title="Gaya undian" desc="Gaya bawaan untuk semua hadiah. Hadiah tertentu bisa memakai gaya lain di langkah Sesi & hadiah." />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-        {(Object.keys(STYLE_INFO) as DrawStyle[]).map((d) => (
-          <button key={d} className={`stylecard ${st.style === d ? "on" : ""}`} onClick={() => { setSettings({ style: d }); onPreview(d); }}>
-            <div className="row"><b style={{ fontSize: 16 }}>{STYLE_INFO[d].label}</b>{st.style === d && <span className="chip c-go right">✓ Dipakai</span>}</div>
-            <div className="small muted" style={{ marginTop: 6 }}>{STYLE_INFO[d].desc}</div>
-          </button>
-        ))}
+      <div className="card col">
+        <div className="lbl">Gaya animasi</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+          {(Object.keys(STYLE_INFO) as DrawStyle[]).map((d) => (
+            <button key={d} className={`stylecard ${st.style === d ? "on" : ""}`} onClick={() => { setSettings({ style: d }); onPreview(d); }}>
+              <div className="row"><b style={{ fontSize: 16 }}>{STYLE_INFO[d].label}</b>{st.style === d && <span className="chip c-go right">✓ Dipakai</span>}</div>
+              <div className="small muted" style={{ marginTop: 6 }}>{STYLE_INFO[d].desc}</div>
+            </button>
+          ))}
+        </div>
+        <div className="sep" />
+        <div className="lbl">Cara jalan animasi</div>
+        <div className="seg g" style={{ alignSelf: "start" }}>
+          <button className={(st.drawMode ?? "auto") === "auto" ? "on" : ""} onClick={() => setSettings({ drawMode: "auto" })}>Auto · jalan sendiri</button>
+          <button className={st.drawMode === "manual" ? "on" : ""} onClick={() => setSettings({ drawMode: "manual" })}>Manual · ikut aba-aba MC</button>
+        </div>
+        {st.drawMode === "manual" ? (
+          <div className="mode-note">
+            <div>Animasi <b>{STYLE_INFO[st.style].label}</b> menunggu di tiap langkah. Setiap aba-aba MC, operator tekan NEXT sekali:</div>
+            <div className="step-flow">{MANUAL_FLOW[st.style].map((x, i) => <span key={i}>{i > 0 && <i>→</i>}<b>{x}</b></span>)}</div>
+            <div className="small muted">Pemenang sudah diundi sebelum animasi mulai, jadi waktu klik tidak mengubah hasil.</div>
+          </div>
+        ) : (
+          <>
+            <div className="small muted">Animasi berjalan sendiri dengan durasi:</div>
+            <div className="seg g" style={{ alignSelf: "start" }}>
+              {(["cepat", "normal", "dramatis"] as const).map((t) => <button key={t} className={st.tempo === t ? "on" : ""} onClick={() => setSettings({ tempo: t })}>{{ cepat: "Cepat · 4 dtk", normal: "Normal · 6 dtk", dramatis: "Dramatis · 8 dtk" }[t]}</button>)}
+            </div>
+          </>
+        )}
       </div>
       <div className="card col">
         <div className="lbl">Objek di layar</div>
@@ -724,32 +757,7 @@ function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings
         <div className="small muted">{PYRO_INFO[objects.pyro ?? "grand"].desc}. Bisa diatur beda per hadiah di langkah Sesi &amp; hadiah.</div>
       </div>
       <div className="card col">
-        <div className="lbl">Siapa yang menentukan tempo undian?</div>
-        <div className="seg g" style={{ alignSelf: "start" }}>
-          <button className={(st.drawMode ?? "auto") === "auto" ? "on" : ""} onClick={() => setSettings({ drawMode: "auto" })}>Auto · ikut tempo</button>
-          <button className={st.drawMode === "manual" ? "on" : ""} onClick={() => setSettings({ drawMode: "manual" })}>Manual · ikut aba-aba MC</button>
-        </div>
-        <div className="small muted" style={{ lineHeight: 1.6 }}>
-          {st.drawMode === "manual" ? "Animasi menunggu. Tiap aba-aba MC, operator tekan NEXT sekali untuk maju satu langkah." : "Animasi berjalan sendiri sesuai tempo di bawah."}
-        </div>
-        {st.drawMode === "manual" && (
-          <details className="more">
-            <summary>Lihat langkah tiap gaya</summary>
-            <ul>
-              <li><b>Buka digit · Debu emas · Sorot cahaya</b> — satu digit per aba-aba</li>
-              <li><b>Slot reel</b> — Perlambat → Stop!</li>
-              <li><b>Amplop emas</b> — Buka segel → Keluarkan kartu (masih terbalik) → Balik kartu</li>
-              <li><b>Kado kejutan</b> — Goyang makin kencang → Buka kado!</li>
-            </ul>
-            <div className="small muted">Pemenang sudah diundi sebelum animasi mulai, jadi waktu klik tidak mengubah hasil.</div>
-          </details>
-        )}
-      </div>
-      <div className="card col">
-        <div className="lbl">Tempo undian{st.drawMode === "manual" ? " (hanya untuk mode Auto)" : ""}</div>
-        <div className="seg g" style={{ alignSelf: "start" }}>
-          {(["cepat", "normal", "dramatis"] as const).map((t) => <button key={t} className={st.tempo === t ? "on" : ""} onClick={() => setSettings({ tempo: t })}>{{ cepat: "Cepat · 4 dtk", normal: "Normal · 6 dtk", dramatis: "Dramatis · 8 dtk" }[t]}</button>)}
-        </div>
+        <div className="lbl">Suara</div>
         <Toggle on={st.sound} onChange={(v) => setSettings({ sound: v })} label="Suara (fanfare pemenang, efek undian)" />
         {st.sound && (
           <label className="f">Volume · {Math.round((st.volume ?? 0.8) * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={st.volume ?? 0.8} onChange={(e) => setSettings({ volume: +e.target.value })} /></label>

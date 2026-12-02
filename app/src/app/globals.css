@@ -133,6 +133,12 @@ details.more ul { margin: 10px 0 8px 18px; display: flex; flex-direction: column
 .crop-window img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .crop-dialog .seg button { white-space: nowrap; }
 .crop-checker { background: repeating-conic-gradient(#3a3a3a 0 25%, #2c2c2c 0 50%) 0 0 / 18px 18px; }
+.sep { height: 1px; background: var(--line); margin: 6px 0; }
+.mode-note { display: flex; flex-direction: column; gap: 8px; background: var(--g); border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+.step-flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.step-flow span { display: inline-flex; align-items: center; gap: 6px; }
+.step-flow b { background: var(--w); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; font-size: 12px; }
+.step-flow i { font-style: normal; color: var(--mut); }
 .color-group { background: var(--g); border-radius: 18px; padding: 14px; }
 
 /* Tabel */
