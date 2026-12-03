@@ -363,7 +363,12 @@ type ScreenDetailed = Screen & { availLeft: number; availTop: number };
 /** Status offline: operator tahu aplikasi sudah tersimpan dan aman dipakai tanpa internet di venue. */
 function OfflineChip({ status, update }: { status: OfflineStatus; update: boolean }) {
   if (status === "dev") return null;
-  if (update) return <span className="chip c-info" title="Muat ulang aplikasi saat tidak sedang show">i Versi baru siap · muat ulang nanti</span>;
+  if (update)
+    return (
+      <button className="chip c-info" title="Klik untuk memakai versi baru. Sebaiknya saat tidak sedang show." onClick={() => location.reload()}>
+        i Versi baru siap · <u>muat ulang</u>
+      </button>
+    );
   if (status === "ready") return <span className="chip c-go" title="Semua file aplikasi tersimpan di perangkat ini. Bisa dibuka & dijalankan tanpa internet.">✓ Siap offline</span>;
   if (status === "installing") return <span className="chip c-neu">◌ Menyiapkan offline…</span>;
   return <span className="chip c-warn" title="Browser ini tidak mendukung mode offline. Pakai Chrome/Edge terbaru dan pastikan internet tersedia di venue.">! Belum bisa offline</span>;

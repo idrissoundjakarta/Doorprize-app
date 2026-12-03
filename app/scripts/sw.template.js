@@ -32,8 +32,6 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
-
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -43,16 +41,15 @@ self.addEventListener("fetch", (e) => {
   if (!NS && url.pathname.startsWith(new URL("staging/", self.registration.scope).pathname)) return;
 
   if (req.mode === "navigate") {
-    // Halaman: coba internet sebentar (versi terbaru), kalau tidak ada/lambat pakai salinan.
+    // Halaman: LANGSUNG dari salinan versi ini (tidak menunggu internet), jadi selalu cepat terbuka.
+    // Versi baru tetap terdeteksi: browser memeriksa sw.js di belakang layar, dan operator diberi tahu
+    // "Versi baru siap" (halaman salinan selalu cocok dengan file kode versinya sendiri).
     e.respondWith(
       (async () => {
+        const hit = await caches.match(req, { ignoreSearch: true, cacheName: CACHE });
+        if (hit) return hit;
         try {
-          const net = await Promise.race([fetch(req), timeout(2500)]);
-          if (net.ok) {
-            const copy = net.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return net;
+          return await fetch(req);
         } catch {
           return (await caches.match(req, { ignoreSearch: true })) || (await caches.match(scopeUrl("./")));
         }

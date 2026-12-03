@@ -22,8 +22,16 @@ export function useOffline(): { status: OfflineStatus; update: boolean } {
       return;
     }
     const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker
-      .register(new URL("sw.js", document.baseURI.replace(/show\/?$/, "")).toString())
+    // Kunjungan pertama: tunda pengunduhan salinan offline (±2 MB) sampai halaman selesai tampil,
+    // supaya tidak berebut koneksi dengan halaman yang sedang dibuka. Kunjungan berikutnya: langsung.
+    const whenIdle = new Promise<void>((res) => {
+      if (hadController) return res();
+      const go = () => setTimeout(res, 2500);
+      if (document.readyState === "complete") go();
+      else window.addEventListener("load", go, { once: true });
+    });
+    whenIdle
+      .then(() => navigator.serviceWorker.register(new URL("sw.js", document.baseURI.replace(/show\/?$/, "")).toString()))
       .then((reg) => {
         reg.addEventListener("updatefound", () => {
           const w = reg.installing;
