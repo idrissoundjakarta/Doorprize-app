@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { ShowState } from "@/engine/types";
 import { OpenBackup } from "./Backup";
@@ -33,7 +34,9 @@ export function Welcome({ onStart, onOpen }: { onStart: (kind: "baru" | "contoh"
         <OpenBackup onLoaded={onOpen} onError={setErr} className="btn b-sm b-ghost">Sudah punya file acara? <b>Buka file acara</b></OpenBackup>
         {err && <span className="chip c-dng">✕ {err}</span>}
       </div>
-      <div className="muted small" style={{ textAlign: "center" }}>Data tersimpan di perangkat & browser ini saja. Tidak perlu akun.</div>
+      <div className="muted small" style={{ textAlign: "center" }}>
+        Data acara tersimpan di perangkat & browser ini saja. · <Link href="/masuk/" style={{ color: "inherit", fontWeight: 600 }}>Masuk / daftar akun</Link> <span className="chip c-info" style={{ padding: "2px 8px", fontSize: 10 }}>pratinjau</span>
+      </div>
     </main>
   );
 }

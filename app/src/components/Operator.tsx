@@ -19,6 +19,8 @@ import { Welcome } from "./Welcome";
 import { BackupCard } from "./Backup";
 import { resetAutoLow, useAutoLow } from "@/lib/perf";
 import { NS, ns } from "@/lib/ns";
+import Link from "next/link";
+import { initials, useAccount } from "@/lib/account";
 import { Dialog, Logo, useToast } from "./ui";
 import { useOffline, type OfflineStatus } from "@/lib/pwa";
 
@@ -237,6 +239,7 @@ export function Operator() {
         {state.sample && <span className="chip c-warn">! Data contoh</span>}
         {state.rehearsal && <span className="chip c-info"><span className="dot" style={{ background: "var(--info-t)" }} />Mode gladi</span>}
         <div className="grow" />
+        <AccountChip />
         <OfflineChip {...offline} />
         {autoLow && state.settings.theme.quality === "otomatis" && (
           <span className="chip c-info hide-m" title="Laptop ini terlihat berat menjalankan efek penuh, jadi efek 3D, confetti, dan background diringankan supaya tetap lancar.">
@@ -414,5 +417,15 @@ function OperatorLocked({ onTakeOver }: { onTakeOver: () => void }) {
         </Dialog>
       )}
     </main>
+  );
+}
+
+/** Tombol akun di bilah atas (pratinjau: belum tersambung ke server). */
+function AccountChip() {
+  const acc = useAccount();
+  return acc ? (
+    <Link href="/akun/" className="acc-chip" title="Akun (pratinjau)"><i>{initials(acc.name)}</i><span className="acc-name">{acc.name.split(" ")[0]}</span></Link>
+  ) : (
+    <Link href="/masuk/" className="acc-chip guest" title="Masuk atau daftar (pratinjau)">Masuk</Link>
   );
 }
