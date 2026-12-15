@@ -7,7 +7,7 @@ const c = (a: string, b: string) => contrast(hexToRgb(a), hexToRgb(b));
 describe("acak warna dari pasangan warna KV", () => {
   it("semua pasangan: teks terbaca dan nomor cukup kontras", () => {
     for (const p of PAIRINGS)
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 200; i++) {
         const pal = paletteFromPairing(p);
         expect(c(pal.text, pal.bg1), `${p.name} teks`).toBeGreaterThanOrEqual(4.5);
         expect(c(pal.primary, pal.bg1), `${p.name} nomor`).toBeGreaterThanOrEqual(3);

@@ -114,9 +114,9 @@ export function paletteFromPairing(p: Pairing, rnd: () => number = Math.random):
     primary2: shade(B, B[2] > 0.85 ? -0.02 : 0.18, -0.08),
     text: ensureContrast(hslToHex(textHue), bg1, 10),
     muted: ensureContrast(hslToHex([A[0], 0.2, 0.74]), bg1, 4.5),
-    obj: shade(B, j(0.04), 0, j(5)),
+    obj: ensureContrast(shade(B, j(0.04), 0, j(5)), bg1, 2.6),
     // Objek kedua = warna dominan versi terang → objek berselang-seling dua warna.
-    obj2: A[1] < 0.15 ? shade(B, 0.25, -0.15) : shade(A, Math.max(0, 0.55 - A[2]) + j(0.05), 0.1, j(6)),
+    obj2: ensureContrast(A[1] < 0.15 ? shade(B, 0.25, -0.15) : shade(A, Math.max(0, 0.55 - A[2]) + j(0.05), 0.1, j(6)), bg1, 2.4),
   };
 }
 
