@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { makeGift as makeNiceGift } from "./giftShapes";
+import { FOIL_STAR_TAIL, makeFoilStar } from "./foilStar";
 
 /**
  * Ornamen 3D di layar pemenang:
@@ -96,20 +97,6 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
   const neckGeo = new THREE.CylinderGeometry(0.05, 0.11, 0.16, 14);
   const knotGeo = new THREE.TorusGeometry(0.08, 0.04, 8, 16);
 
-  // Balon foil bintang: bentuk bintang yang "menggembung" (bevel tebal).
-  const starShape = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
-    const r = i % 2 === 0 ? 1.15 : 0.52;
-    const x = Math.cos(a) * r, y = Math.sin(a) * r;
-    if (i === 0) starShape.moveTo(x, y);
-    else starShape.lineTo(x, y);
-  }
-  starShape.closePath();
-  const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.32, bevelSize: 0.2, bevelSegments: o.hemat ? 4 : 8, curveSegments: 4 });
-  starGeo.center();
-
-
   const makeBalloon = (col: string) => {
     const metal = col.startsWith("metal:");
     const color = metal ? col.slice(6) : col;
@@ -130,8 +117,7 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
     const mat = foil(o.starColor);
     mat.roughness = 0.22;
     mat.emissive = new THREE.Color(o.starColor).multiplyScalar(0.18);
-    const m = new THREE.Mesh(starGeo, mat);
-    g.add(m);
+    g.add(makeFoilStar(mat, o.hemat));
     return g;
   };
   // Kado: bentuk kado nyata yang sama dengan "Panggung + kado" (kertas doff, pita satin glossy, pita pom-pom).
@@ -167,7 +153,7 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
       const i = j + (side > 0 ? 50 : 0);
       const star = j >= perSide;
       const g = star ? makeStar() : makeBalloon(o.balloons[(j + (side > 0 ? 1 : 0)) % perSide]);
-      const scale = star ? 0.9 : 0.82 + rnd(i, 1) * 0.3;
+      const scale = star ? 1.0 : 0.82 + rnd(i, 1) * 0.3;
       g.scale.setScalar(scale);
       scene.add(g);
       // Posisi relatif (dikali setengah lebar/tinggi layar): buket di pinggir, sedikit menyebar.
@@ -246,7 +232,7 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
       b.g.rotation.set(Math.sin(t * 0.7 + b.ph) * 0.08, b.star ? Math.sin(t * 0.6 + b.ph) * 0.5 : t * 0.25 + b.ph, -lean);
       // Tali: lengkung lembut dari simpul ke ikatan di bawah layar.
       const pos = b.string.geometry.attributes.position as THREE.BufferAttribute;
-      const knotOff = (b.star ? 1.25 : 1.5) * b.scale;
+      const knotOff = (b.star ? FOIL_STAR_TAIL : 1.5) * b.scale;
       const kx = x + Math.sin(lean) * knotOff, ky = y - Math.cos(lean) * knotOff;
       for (let k = 0; k < 12; k++) {
         const f = k / 11;
