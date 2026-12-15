@@ -1,4 +1,4 @@
-# doorprize-app (nama sementara)
+# Undi
 
 Aplikasi undian doorprize untuk event corporate (gathering, gala dinner, family day). Undian tampil sebagai *show* di LED/proyektor. Operator menyiapkan acara, peserta, sesi dan hadiah, lalu menjalankan undian cukup dengan tombol **NEXT** (keyboard atau clicker presentasi). Tempo acara tetap dipegang MC.
 

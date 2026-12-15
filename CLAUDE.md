@@ -4,7 +4,7 @@
 
 Aplikasi undian doorprize untuk event corporate (gathering, gala dinner, family day). Undian ditampilkan sebagai "show" visual di LED/proyektor. Operator (EO atau PIC perusahaan) cukup menekan **NEXT**, dan tempo acara tetap dipegang MC.
 
-- Nama produk belum ada. `doorprize-app` hanya nama sementara.
+- **Nama produk: Undi.** Keputusan ini sudah final; gunakan penulisan `Undi` dan jangan ulang brainstorming nama. Detailnya ada di [`docs/keputusan.md`](docs/keputusan.md). Nama repo `Doorprize-app` dan URL prototipe tetap; jangan anggap handle Instagram sudah dipilih.
 - Fokus MVP: **engine cue list + flow show visual**. Akun, pembayaran, dan multi-event belum dikerjakan.
 - Sumber kebenaran semua keputusan: [`docs/keputusan.md`](docs/keputusan.md). Baca dulu sebelum bekerja.
 
