@@ -13,6 +13,7 @@ export const isGrandSession = (s?: Pick<Session, "grand" | "name">): boolean => 
 export const SHOWCASE_INFO: Record<SceneObjects["showcase"], { label: string; desc: string }> = {
   bertingkat: { label: "Podium bertingkat", desc: "Tiga tingkat bundar + sorot lampu" },
   tunggal: { label: "Panggung bundar", desc: "Satu panggung lebar, lebih kalem" },
+  panggungkado: { label: "Panggung + kado", desc: "Panggung bundar dikelilingi kado berpita" },
   kotak: { label: "Podium kotak", desc: "Tiga tingkat kotak, kesan modern" },
   tanpa: { label: "Tanpa podium", desc: "Foto hadiah melayang saja" },
 };

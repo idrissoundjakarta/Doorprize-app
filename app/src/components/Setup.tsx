@@ -788,6 +788,7 @@ function ObjIcon({ kind }: { kind: string }) {
   const paths: Record<string, ReactNode> = {
     bertingkat: <><rect x="5" y="15" width="14" height="4" rx="1" /><rect x="7" y="11" width="10" height="4" rx="1" /><rect x="9" y="7" width="6" height="4" rx="1" /></>,
     tunggal: <><ellipse cx="12" cy="14" rx="8" ry="2.5" /><path d="M4 14v3c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-3" /></>,
+    panggungkado: <><ellipse cx="12" cy="16" rx="7" ry="2" /><rect x="2.5" y="9" width="4.5" height="5" rx=".6" /><rect x="17" y="10" width="4.5" height="4" rx=".6" /><path d="M4.75 9v5M19.25 10v4" /></>,
     kotak: <><path d="M12 5l7 3.5-7 3.5-7-3.5z" /><path d="M5 8.5v6L12 18l7-3.5v-6" /><path d="M12 12v6" /></>,
     tanpa: <><circle cx="12" cy="12" r="7" /><path d="M7 17L17 7" /></>,
     balon: <><ellipse cx="9.5" cy="9" rx="4" ry="5" /><ellipse cx="15.5" cy="8" rx="3.3" ry="4.2" /><path d="M9.5 14c0 2 1.5 3 2.5 6M15.5 12.2c0 2.5-2 4-3.5 7.8" /></>,

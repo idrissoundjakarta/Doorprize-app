@@ -5,7 +5,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  * Podium 3D bertingkat + sorot lampu + kilau turun (Showcase hadiah).
  * Dibuat dari kode, warna mengikuti palet KV. t = detik sejak adegan mulai.
  */
-export type PodiumOptions = { metal: string; glow: string; light: boolean; hemat: boolean; sparkles: number; shape?: "bertingkat" | "tunggal" | "kotak" };
+export type PodiumOptions = { metal: string; glow: string; light: boolean; hemat: boolean; sparkles: number; shape?: "bertingkat" | "tunggal" | "kotak"; gifts?: string };
 
 /** Seberapa jauh bingkai digeser (bagian dari tinggi layar). Dipakai juga untuk menaruh foto hadiah. */
 export const VIEW_SHIFT = 0.2;
@@ -78,6 +78,62 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
   });
   const topY = y;
 
+  // ---------- Kado di sekeliling panggung (pilihan "Panggung + kado") ----------
+  // Kotak warna senada latar + pita logam, beberapa bertumpuk, ditambah bingkai kubus emas tipis.
+  type Gift = { obj: THREE.Object3D; delay: number; baseY: number };
+  const gifts: Gift[] = [];
+  if (o.gifts) {
+    const boxMat = new THREE.MeshPhysicalMaterial({ color: o.gifts, roughness: 0.38, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.25 });
+    const ribbon = new THREE.MeshStandardMaterial({ color: o.metal, metalness: 1, roughness: 0.22 });
+    const makeGift = (s: number) => {
+      const g = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.9, s), boxMat);
+      box.position.y = s * 0.45;
+      g.add(box);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(s * 1.06, s * 0.18, s * 1.06), boxMat);
+      lid.position.y = s * 0.9;
+      g.add(lid);
+      for (const [w, d] of [[0.16, 1.07], [1.07, 0.16]]) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(s * w, s * 1.0, s * d), ribbon);
+        band.position.y = s * 0.5;
+        g.add(band);
+      }
+      for (const k of [-1, 1]) {
+        const loop = new THREE.Mesh(new THREE.TorusGeometry(s * 0.2, s * 0.05, 10, 24), ribbon);
+        loop.scale.set(1.2, 1, 0.5);
+        loop.position.set(k * s * 0.2, s * 1.12, 0);
+        loop.rotation.z = k * 0.5;
+        g.add(loop);
+      }
+      return g;
+    };
+    const frame = (s: number) => {
+      const m = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s, s, s)), new THREE.LineBasicMaterial({ color: o.metal }));
+      m.position.y = s / 2;
+      return m;
+    };
+    // [x, z, ukuran, rotasi, tumpuk-di-atas-index]
+    const spots: [number, number, number, number, "kado" | "bingkai", number?][] = [
+      [-6.4, 0.6, 1.5, 0.35, "kado"],
+      [-6.4, 0.6, 0.95, -0.2, "kado", 0],
+      [-5.0, 2.2, 0.95, 0.6, "kado"],
+      [-7.9, -0.8, 1.35, 0.1, "bingkai"],
+      [6.3, 0.4, 1.4, -0.4, "kado"],
+      [5.1, 2.3, 0.85, -0.7, "kado"],
+      [7.8, -0.6, 1.3, -0.1, "bingkai"],
+      [7.0, 1.9, 0.8, 0.3, "kado"],
+    ];
+    spots.forEach(([x, z, s, r, kind, on], i) => {
+      if (o.hemat && i % 2) return;
+      const obj = kind === "kado" ? makeGift(s) : frame(s);
+      const baseY = on !== undefined ? spots[on][2] * 1.0 : 0;
+      obj.position.set(x, baseY, z);
+      obj.rotation.y = r;
+      scene.add(obj);
+      gifts.push({ obj, delay: 0.5 + i * 0.08, baseY });
+    });
+  }
+
   // Cahaya bulat di lantai
   const floorGlow = new THREE.Mesh(
     new THREE.PlaneGeometry(12, 12),
@@ -128,6 +184,13 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
     sparkMat.opacity = light;
     floorGlow.material.opacity = light;
     podium.rotation.y = t * 0.15;
+    // Kado muncul memantul satu per satu setelah panggung naik.
+    gifts.forEach((g) => {
+      const k = clamp((t - g.delay) / 0.6);
+      const back = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+      g.obj.scale.setScalar(Math.max(0.001, back));
+      g.obj.position.y = g.baseY + (1 - k) * 1.2;
+    });
     seed.forEach((q, i) => {
       const yy = ((q.y - t * 0.45 * q.s) % 11 + 11) % 11;
       pos[i * 3] = q.x * (0.35 + yy / 14) + Math.sin(t * 0.8 + q.ph) * 0.15;

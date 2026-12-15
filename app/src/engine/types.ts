@@ -65,7 +65,7 @@ export type Palette = {
 };
 
 /** Objek di layar yang bisa dipilih user. */
-export type ShowcaseObject = "bertingkat" | "tunggal" | "kotak" | "tanpa";
+export type ShowcaseObject = "bertingkat" | "tunggal" | "panggungkado" | "kotak" | "tanpa";
 export type RevealObject = "balon" | "kado" | "bintang" | "confetti" | "polos";
 /** Percikan emas (cold spark) di layar pemenang: hanya sesi Grand prize, semua pemenang, atau tidak ada. */
 export type PyroMode = "grand" | "semua" | "tidak";
