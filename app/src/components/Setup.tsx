@@ -40,6 +40,16 @@ const STEPS: { id: Step; label: string }[] = [
 export function Setup({ state, setState, onDone, toast }: Props) {
   const [step, setStep] = useState<Step>("acara");
   const stepsRef = useRef<HTMLDivElement>(null);
+  // Pindah langkah (Lanjut / Sebelumnya / klik langkah): layar naik ke atas, supaya langkah baru
+  // langsung terlihat dari awal tanpa perlu scroll. Tidak dijalankan saat Setup pertama dibuka.
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
   // HP: deretan langkah bisa digeser; langkah yang aktif selalu digeser ke tengah supaya tidak terpotong.
   useEffect(() => {
     const list = stepsRef.current, on = list?.querySelector<HTMLElement>(".step.on");
