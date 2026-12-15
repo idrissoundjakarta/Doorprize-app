@@ -34,8 +34,9 @@ export type GiftLook = { box: string; ribbon: string; bow?: boolean; hemat?: boo
 /** Kado ukuran s (lebar). Mengembalikan grup + tinggi puncak tutup (untuk menumpuk). */
 export function makeGift(s: number, look: GiftLook): { group: THREE.Group; top: number } {
   const g = new THREE.Group();
-  const paper = new THREE.MeshStandardMaterial({ color: look.box, roughness: 0.72, metalness: 0 });
-  const satin = new THREE.MeshStandardMaterial({ color: look.ribbon, roughness: 0.32, metalness: 0.55, side: THREE.DoubleSide });
+  // Kertas doff (sedikit memantulkan lingkungan supaya sisi gelap tetap gelap) + pita satin glossy.
+  const paper = new THREE.MeshStandardMaterial({ color: look.box, roughness: 0.85, metalness: 0, envMapIntensity: 0.12 });
+  const satin = new THREE.MeshPhysicalMaterial({ color: look.ribbon, roughness: 0.14, metalness: 0.75, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 2.6, side: THREE.DoubleSide });
 
   const h = s * 0.9; // hampir kubus
   const body = new THREE.Mesh(new RoundedBoxGeometry(s, h, s, 2, s * 0.012), paper);
@@ -47,6 +48,10 @@ export function makeGift(s: number, look: GiftLook): { group: THREE.Group; top: 
   lid.position.y = h - lidH * 0.35 + lidH / 2;
   g.add(lid);
   const top = h - lidH * 0.35 + lidH;
+  // Garis bayangan lembut tepat di bawah tepi tutup (kesan tutup menjorok)
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(s * 1.005, s * 0.035, s * 1.005), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 }));
+  lip.position.y = lid.position.y - lidH / 2 - s * 0.015;
+  g.add(lip);
 
   // Pita satin pipih & lebar, membungkus badan (sedikit di depan permukaan)
   const rw = s * 0.17, t = s * 0.008;
@@ -82,5 +87,12 @@ export function makeGift(s: number, look: GiftLook): { group: THREE.Group; top: 
     bow.add(centre);
     g.add(bow);
   }
+  // Semua bagian ikut menjatuhkan & menerima bayangan (kalau bayangan aktif di adegan).
+  g.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh && o !== lip) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
   return { group: g, top };
 }

@@ -35,9 +35,12 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = env;
+  // Mode kado: pantulan lingkungan diredam supaya kado doff punya sisi terang-gelap yang jelas.
+  if (o.gifts) scene.environmentIntensity = 0.55;
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+  // Mode kado: cahaya rata dikecilkan supaya sisi gelap & bayangan kado terasa (podium logam tetap dari pantulan).
+  scene.add(new THREE.AmbientLight(0xffffff, o.gifts ? 0.06 : 0.3));
   const spot = new THREE.SpotLight(0xffffff, 120, 30, 0.42, 0.6, 1.4);
   spot.position.set(0, 12, 1.5);
   spot.target.position.set(0, 0, 0);
@@ -84,6 +87,36 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
   type Gift = { obj: THREE.Object3D; delay: number; baseY: number };
   const gifts: Gift[] = [];
   if (o.gifts) {
+    // Lampu utama dari samping atas + bayangan asli (sisi kado yang membelakangi cahaya lebih gelap,
+    // bayangan jatuh ke lantai & antarkado). Mode hemat: tanpa bayangan peta (lebih ringan).
+    const key = new THREE.DirectionalLight(0xfff4e6, 4.6);
+    key.position.set(-8, 9, 5);
+    scene.add(key);
+    const fillL = new THREE.DirectionalLight(0xbfd4ff, 0.18);
+    fillL.position.set(6, 3, 4);
+    scene.add(fillL);
+    if (!o.hemat) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.radius = 4;
+      key.shadow.bias = -0.0006;
+      key.shadow.normalBias = 0.02;
+      const cam = key.shadow.camera;
+      cam.left = -11;
+      cam.right = 11;
+      cam.top = 7;
+      cam.bottom = -7;
+      cam.near = 1;
+      cam.far = 30;
+      // Lantai tak terlihat yang hanya menampilkan bayangan
+      const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.ShadowMaterial({ opacity: 0.55 }));
+      catcher.rotation.x = -Math.PI / 2;
+      catcher.position.y = 0.003;
+      catcher.receiveShadow = true;
+      scene.add(catcher);
+    }
     // Bayangan lembut di lantai supaya kado terasa "napak", tidak melayang.
     const shadowTex = (() => {
       const c = document.createElement("canvas");
