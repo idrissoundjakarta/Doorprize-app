@@ -29,10 +29,10 @@ export const PAIRINGS: Pairing[] = [
   { name: "Navy & Oranye", a: "#0B2545", b: "#FF8C32" },
   { name: "Biru elektrik & Perak", a: "#0039A6", b: "#DCE2EC" },
   { name: "Ungu & Pink neon", a: "#2A1450", b: "#FF4FB8" },
-  { name: "Biru muda & Pink", a: "#CFE6F7", b: "#E86A9A", light: true },
+  { name: "Biru muda & Pink", a: "#CFE6F7", b: "#E8437F", light: true },
   { name: "Krem & Coklat", a: "#F4EBDD", b: "#7A4E2D", light: true },
   { name: "Putih & Biru", a: "#F3F7FC", b: "#1F4E9E", light: true },
-  { name: "Pink & Rose gold", a: "#FAE3E8", b: "#B9766A", light: true },
+  { name: "Blush & Burgundy", a: "#FBE4EA", b: "#8E1B3F", light: true },
   { name: "Mint & Hijau tua", a: "#E3F4EC", b: "#1E6B4F", light: true },
 ];
 
@@ -91,13 +91,16 @@ export function paletteFromPairing(p: Pairing, rnd: () => number = Math.random):
     const bg1 = shade(A, 0.02 + j(0.02), j(0.06), j(6));
     const bg2 = shade(A, -0.08 + j(0.03), 0.05, j(6));
     const primary = ensureContrast(shade(B, j(0.04), 0, j(6)), bg1, 3.2);
+    // Latar terang: objek dibuat BERANI (jenuh & cukup gelap) supaya tidak tenggelam di latar pastel.
+    const bold = (c: Hsl, l: number): Hsl => [wrap(c[0] + j(5)), Math.max(0.6, c[1]), l];
+    const objA: Hsl = A[1] < 0.15 ? [B[0], 0.55, 0.62] : bold(A, 0.5);
     return {
       bg1, bg2, primary,
       primary2: shade(B, 0.16, -0.05),
       text: ensureContrast(shade(B, -0.3, -0.2), bg1, 9),
       muted: ensureContrast(shade(B, -0.05, -0.3), bg1, 4.5),
-      obj: shade(B, 0.05 + j(0.04), 0, j(5)),
-      obj2: shade(A, -0.12, 0.15, j(6)),
+      obj: ensureContrast(hslToHex(bold(B, Math.min(B[2], 0.5))), bg1, 3),
+      obj2: ensureContrast(hslToHex(objA), bg1, 2.5),
     };
   }
   // Background gelap dari warna dominan (hitam tetap hitam, navy tetap navy).

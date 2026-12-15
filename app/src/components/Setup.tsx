@@ -7,7 +7,7 @@ import { preflight, preflightOk } from "@/engine/preflight";
 import { createShow, emptyShow, generateRange, sampleParticipants, sampleSessions } from "@/engine/sample";
 import type { DrawStyle, Palette, Participant, PyroMode, Session, Settings, ShowState, Template, Theme } from "@/engine/types";
 import { paletteFromImage } from "@/lib/color";
-import { PAIRINGS, paletteFromPairing, randomPalette } from "@/lib/randomPalette";
+import { randomPalette } from "@/lib/randomPalette";
 import { PYRO_INFO, REVEAL_INFO, SHOWCASE_INFO, isGrandSession, objectsOf } from "@/lib/objects";
 import { fileToDataUrl } from "@/lib/image";
 import { parseRows, readSpreadsheet } from "@/lib/import";
@@ -329,15 +329,7 @@ function StepTampilan({ st, setTheme }: { st: Settings; setTheme: (p: Partial<Th
           </span>
         </div>
         <div className="small muted" style={{ lineHeight: 1.6 }}>
-          Pilih kombinasi populer di bawah, atau klik <b>Acak warna</b> untuk referensi pasangan warna yang biasa dipakai di KV{th.kvColors?.length ? <> (dipilih yang paling mirip warna KV)</> : <>. Upload KV di atas supaya acaknya mendekati warna KV</>}. Teks otomatis dijaga tetap terbaca.
-        </div>
-        <div className="combo-row">
-          {PAIRINGS.map((pr) => (
-            <button key={pr.name} className={`combo ${combo === pr.name ? "on" : ""}`} onClick={() => applyPalette(paletteFromPairing(pr), pr.name)} title={pr.name}>
-              <span className="combo-sw"><i style={{ background: pr.a }} /><i style={{ background: pr.b }} /></span>
-              {pr.name}
-            </button>
-          ))}
+          Klik <b>Acak warna</b> untuk referensi pasangan warna yang biasa dipakai di KV{th.kvColors?.length ? <> (dipilih yang paling mirip warna KV)</> : <>. Upload KV di atas supaya acaknya mendekati warna KV</>}. Teks otomatis dijaga tetap terbaca.
         </div>
         {combo && <span className="chip c-neu" style={{ alignSelf: "start" }}>Kombinasi: <b>{combo}</b></span>}
         <ColorGroup title="Teks" desc="Nomor, nama, dan judul" roles={TEXT_ROLES} palette={th.palette} onChange={setColor} />
