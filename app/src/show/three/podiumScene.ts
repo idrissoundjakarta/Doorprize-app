@@ -84,7 +84,9 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
 
   // ---------- Kado di sekeliling panggung (pilihan "Panggung + kado") ----------
   // Kotak warna senada latar + pita logam, beberapa bertumpuk, ditambah bingkai kubus emas tipis.
-  type Gift = { obj: THREE.Object3D; delay: number; baseY: number };
+  const glint = o.gifts ? new THREE.PointLight(0xfff1d0, 0, 9, 1.6) : null;
+  if (glint) scene.add(glint);
+  type Gift = { obj: THREE.Object3D; delay: number; baseY: number; rot: number; ph: number; update: (t: number) => void };
   const gifts: Gift[] = [];
   if (o.gifts) {
     // Lampu utama dari samping atas + bayangan asli (sisi kado yang membelakangi cahaya lebih gelap,
@@ -130,33 +132,27 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
       return new THREE.CanvasTexture(c);
     })();
     const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
-    const frame = (s: number) => {
-      const m = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s, s, s)), new THREE.LineBasicMaterial({ color: o.metal }));
-      m.position.y = s / 2;
-      return m;
-    };
     // [x, z, ukuran, rotasi, jenis, tumpuk di atas kado ke-]
-    const spots: [number, number, number, number, "kado" | "bingkai", number?][] = [
+    // "balik" = kado warna pita dengan pita warna kado (variasi, menggantikan bingkai garis).
+    const spots: [number, number, number, number, "kado" | "balik", number?][] = [
       [-6.4, 0.6, 1.5, 0.35, "kado"],
       [-6.35, 0.6, 0.95, -0.15, "kado", 0],
       [-4.9, 2.2, 0.95, 0.6, "kado"],
-      [-8.0, -0.9, 1.3, 0.1, "bingkai"],
+      [-8.0, -0.9, 1.15, 0.1, "balik"],
       [6.3, 0.4, 1.4, -0.4, "kado"],
       [5.0, 2.3, 0.85, -0.7, "kado"],
-      [7.9, -0.7, 1.25, -0.1, "bingkai"],
+      [7.9, -0.7, 1.1, -0.1, "balik"],
       [7.0, 1.9, 0.8, 0.3, "kado"],
     ];
     const tops: number[] = [];
     spots.forEach(([x, z, s, r, kind, on], i) => {
       if (o.hemat && i % 2 && on === undefined) return;
       const stacked = spots.some((q) => q[5] === i); // ada kado lain di atasnya → tanpa pita kupu-kupu
-      let obj: THREE.Object3D, top = s;
-      if (kind === "kado") {
-        const k = makeGift(s, { box: o.gifts!, ribbon: o.metal, bow: !stacked, hemat: o.hemat });
-        obj = k.group;
-        top = k.top;
-      } else obj = frame(s);
-      tops[i] = top;
+      const k = kind === "kado"
+        ? makeGift(s, { box: o.gifts!, ribbon: o.metal, bow: !stacked, hemat: o.hemat })
+        : makeGift(s, { box: o.metal, ribbon: o.gifts!, bow: true, hemat: o.hemat });
+      const obj = k.group;
+      tops[i] = k.top;
       const baseY = on !== undefined ? (tops[on] ?? 0) : 0;
       obj.position.set(x, baseY, z);
       obj.rotation.y = r;
@@ -167,7 +163,7 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
         sh.position.set(x, 0.01, z);
         scene.add(sh);
       }
-      gifts.push({ obj, delay: 0.5 + i * 0.08, baseY });
+      gifts.push({ obj, delay: 0.5 + i * 0.08, baseY, rot: r, ph: i * 1.3, update: k.update });
     });
   }
 
@@ -227,7 +223,15 @@ export function createPodiumScene(canvas: HTMLCanvasElement, o: PodiumOptions) {
       const back = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
       g.obj.scale.setScalar(Math.max(0.001, back));
       g.obj.position.y = g.baseY + (1 - k) * 1.2;
+      // goyang sangat pelan (seperti tersentuh angin panggung) + pita bergerak halus
+      g.obj.rotation.y = g.rot + Math.sin(t * 0.45 + g.ph) * 0.035;
+      g.update(t);
     });
+    // Kilau berjalan: lampu kecil hangat menyapu kado kiri–kanan → pita satin berkilau bergantian.
+    if (glint) {
+      glint.position.set(Math.sin(t * 0.5) * 8, 3.2 + Math.sin(t * 0.9) * 0.6, 4.5);
+      glint.intensity = clamp((t - 0.8) / 0.8) * 22;
+    }
     seed.forEach((q, i) => {
       const yy = ((q.y - t * 0.45 * q.s) % 11 + 11) % 11;
       pos[i * 3] = q.x * (0.35 + yy / 14) + Math.sin(t * 0.8 + q.ph) * 0.15;
