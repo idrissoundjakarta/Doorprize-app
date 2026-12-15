@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { makeGift as makeNiceGift } from "./giftShapes";
-import { FOIL_STAR_TAIL, makeFoilStar } from "./foilStar";
+import { foilStudio, makeFoilStarKit } from "./foilStar";
 
 /**
  * Ornamen 3D di layar pemenang:
@@ -112,12 +112,13 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
     g.add(knot);
     return g;
   };
+  // Bintang foil: bentuk dihitung sekali, pantulan pakai "studio" supaya kilaunya kontras.
+  const starKit = o.stars > 0 ? makeFoilStarKit(o.hemat) : null;
+  const starEnv = o.stars > 0 ? pmrem.fromScene(foilStudio(), 0.02).texture : null;
   const makeStar = () => {
     const g = new THREE.Group();
-    const mat = foil(o.starColor);
-    mat.roughness = 0.22;
-    mat.emissive = new THREE.Color(o.starColor).multiplyScalar(0.18);
-    g.add(makeFoilStar(mat, o.hemat));
+    const mat = new THREE.MeshStandardMaterial({ color: o.starColor, metalness: 1, roughness: 0.1, envMap: starEnv, envMapIntensity: 1.7 });
+    g.add(starKit!.make(mat));
     return g;
   };
   // Kado: bentuk kado nyata yang sama dengan "Panggung + kado" (kertas doff, pita satin glossy, pita pom-pom).
@@ -232,7 +233,7 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
       b.g.rotation.set(Math.sin(t * 0.7 + b.ph) * 0.08, b.star ? Math.sin(t * 0.6 + b.ph) * 0.5 : t * 0.25 + b.ph, -lean);
       // Tali: lengkung lembut dari simpul ke ikatan di bawah layar.
       const pos = b.string.geometry.attributes.position as THREE.BufferAttribute;
-      const knotOff = (b.star ? FOIL_STAR_TAIL : 1.5) * b.scale;
+      const knotOff = (b.star ? starKit!.tail : 1.5) * b.scale;
       const kx = x + Math.sin(lean) * knotOff, ky = y - Math.cos(lean) * knotOff;
       for (let k = 0; k < 12; k++) {
         const f = k / 11;
@@ -288,6 +289,7 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
     renderer.dispose();
     pmrem.dispose();
     env.dispose();
+    starEnv?.dispose();
     scene.traverse((ob) => {
       const m = ob as THREE.Mesh;
       m.geometry?.dispose();
