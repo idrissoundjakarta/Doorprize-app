@@ -11,7 +11,8 @@ import { randomPalette } from "@/lib/randomPalette";
 import { PYRO_INFO, REVEAL_INFO, SHOWCASE_INFO, isGrandSession, objectsOf } from "@/lib/objects";
 import { fileToDataUrl } from "@/lib/image";
 import { parseRows, readSpreadsheet } from "@/lib/import";
-import { FONTS, STYLE_INFO, TEMPLATE_PRESET } from "@/show/presets";
+import { STYLE_INFO, TEMPLATE_PRESET } from "@/show/presets";
+import { FontPickers } from "./FontPicker";
 import { ShowView } from "@/show/ShowView";
 import { LedStage } from "@/show/LedStage";
 import { LED_PRESETS, describeLed, ledOf, makeTemplate, showRect } from "@/lib/led";
@@ -337,10 +338,7 @@ function StepTampilan({ st, setTheme }: { st: Settings; setTheme: (p: Partial<Th
       </div>
 
       <div className="card col">
-        <div className="grid2">
-          <label className="f">Font judul<select className="field" value={th.fontTitle} onChange={(e) => setTheme({ fontTitle: e.target.value })} style={{ fontFamily: th.fontTitle, fontSize: 18 }}>{FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
-          <label className="f">Font nomor & nama<select className="field" value={th.fontBody} onChange={(e) => setTheme({ fontBody: e.target.value })} style={{ fontFamily: th.fontBody, fontSize: 16, fontWeight: 700 }}>{FONTS.filter((f) => f.kind === "sans").map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
-        </div>
+        <FontPickers theme={th} setTheme={setTheme} />
         <label className="f">Peredup background · {Math.round(th.dim * 100)}%<input type="range" min={0} max={0.8} step={0.05} value={th.dim} onChange={(e) => setTheme({ dim: +e.target.value })} /></label>
         <div className="lbl" style={{ marginTop: 4 }}>Kualitas efek</div>
         <div className="seg g" style={{ alignSelf: "start" }}>

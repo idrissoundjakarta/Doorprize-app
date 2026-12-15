@@ -34,7 +34,8 @@ async function dataUrlToBlob(u: string): Promise<Blob> {
 /** Id aset yang dipakai acara ini. */
 export function assetIds(state: ShowState): string[] {
   const id = state.settings.led?.frameId;
-  return id ? [id] : [];
+  // Frame LED + font upload (font brand) ikut di file acara.
+  return [...(id ? [id] : []), ...(state.settings.theme.customFonts ?? []).map((f) => f.id)];
 }
 
 export async function makeBackup(state: ShowState, now = new Date()): Promise<Blob> {

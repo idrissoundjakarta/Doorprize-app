@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   // Untuk GitHub Pages (situs ada di /<nama-repo>/). Kosong saat dijalankan lokal.
   basePath: process.env.NEXT_BASE_PATH || "",
+  // Dipakai untuk alamat file font (/fonts/...) yang dimuat saat dibutuhkan.
+  env: { NEXT_PUBLIC_BASE_PATH: process.env.NEXT_BASE_PATH || "" },
 };
 
 export default nextConfig;

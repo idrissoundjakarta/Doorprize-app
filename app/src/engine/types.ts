@@ -83,6 +83,8 @@ export type Theme = {
    * "otomatis" = mulai tinggi, turun sendiri ke hemat kalau perangkat terlihat berat.
    */
   quality: "otomatis" | "tinggi" | "hemat";
+  /** Font upload (font brand). File disimpan sebagai aset di perangkat dengan id yang sama. */
+  customFonts?: { id: string; name: string; size: number }[];
   /** Warna yang diambil dari KV (untuk "Acak warna" yang mendekati KV). */
   kvColors?: string[];
 };

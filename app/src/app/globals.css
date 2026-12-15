@@ -174,6 +174,27 @@ a.btn.b-pri { color: var(--w); }
 .acc-chip i { width: 28px; height: 28px; border-radius: 50%; background: var(--champ); color: #4a3a12; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; }
 .acc-chip.guest { padding: 7px 14px; }
 @media (max-width: 760px) { .acc-chip .acc-name { display: none; } .acc-chip { padding: 3px; } .acc-chip.guest { padding: 6px 12px; } }
+/* Pemilih font */
+.fp { display: flex; flex-direction: column; gap: 6px; min-width: 0; position: relative; }
+.fp-current { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--g); border: 1px solid transparent; border-radius: 14px; padding: 10px 14px; text-align: left; min-height: 52px; }
+.fp-current.open { border-color: var(--ink); background: var(--w); }
+.fp-current > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-caret { color: var(--mut); }
+.fp-panel { border: 1px solid var(--line); border-radius: 16px; background: var(--w); max-height: 420px; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 12px 30px -18px rgba(0,0,0,.35); }
+.fp-upload { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; border: 1.5px dashed #d6d6d6; text-align: left; }
+.fp-upload:hover { border-color: #bdbdbd; background: #fcfcfc; }
+.fp-upload > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.fp-upload-ico { width: 44px; height: 44px; border-radius: 12px; background: var(--g); display: grid; place-items: center; font: 700 16px Georgia, serif; position: relative; flex: none; }
+.fp-upload-ico b { position: absolute; right: -5px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); color: var(--w); font: 700 11px/16px Sora, sans-serif; text-align: center; }
+.fp-group { display: flex; flex-direction: column; }
+.fp-glabel { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mut); padding: 8px 8px 4px; }
+.fp-item { display: flex; align-items: center; gap: 6px; border-radius: 12px; }
+.fp-item:hover { background: var(--g); }
+.fp-item.on { background: var(--g); box-shadow: inset 0 0 0 1px var(--ink); }
+.fp-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; text-align: left; }
+.fp-name { font-size: 11px; color: var(--mut); font-weight: 600; }
+.fp-sample { font-size: 20px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.fp-check { padding-right: 12px; font-weight: 700; }
 .color-group { background: var(--g); border-radius: 18px; padding: 14px; }
 
 /* Tabel */

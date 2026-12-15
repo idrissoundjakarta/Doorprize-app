@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./show.css";
+import { fontFaceCss } from "@/lib/fontCss";
 
 export const metadata: Metadata = {
   title: "Doorprize",
@@ -19,6 +20,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">
+      <head>
+        {/* Font bawaan: hanya diunduh saat dipakai (lihat lib/fontCss.ts). */}
+        <style dangerouslySetInnerHTML={{ __html: fontFaceCss() }} />
+      </head>
       <body>{children}</body>
     </html>
   );

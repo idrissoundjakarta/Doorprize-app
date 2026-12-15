@@ -25,16 +25,6 @@ export const TEMPLATE_PRESET: Record<Template, { label: string; desc: string; pa
 export const TEMPLATE_INDEX: Record<Template, number> = { gala: 0, neon: 1, navy: 2 };
 
 /** Font yang disertakan di aplikasi (jalan offline). */
-export const FONTS: { id: string; label: string; kind: "serif" | "sans" }[] = [
-  { id: "Cormorant", label: "Cormorant Garamond", kind: "serif" },
-  { id: "Playfair", label: "Playfair Display", kind: "serif" },
-  { id: "DMSerif", label: "DM Serif Display", kind: "serif" },
-  { id: "Manrope", label: "Manrope", kind: "sans" },
-  { id: "Sora", label: "Sora", kind: "sans" },
-  { id: "Montserrat", label: "Montserrat", kind: "sans" },
-  { id: "Outfit", label: "Outfit", kind: "sans" },
-];
-
 export const STYLE_INFO: Record<DrawStyle, { label: string; desc: string }> = {
   digit: { label: "Buka digit", desc: "Formal · digit terkunci satu per satu" },
   reel: { label: "Slot reel", desc: "Meriah · gulungan nomor melambat" },

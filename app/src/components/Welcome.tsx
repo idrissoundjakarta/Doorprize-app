@@ -35,7 +35,7 @@ export function Welcome({ onStart, onOpen }: { onStart: (kind: "baru" | "contoh"
         {err && <span className="chip c-dng">✕ {err}</span>}
       </div>
       <div className="muted small" style={{ textAlign: "center" }}>
-        Data acara tersimpan di perangkat & browser ini saja. · <Link href="/masuk/" style={{ color: "inherit", fontWeight: 600 }}>Masuk / daftar akun</Link> <span className="chip c-info" style={{ padding: "2px 8px", fontSize: 10 }}>pratinjau</span>
+        Data acara tersimpan di perangkat & browser ini saja. · <Link prefetch={false} href="/masuk/" style={{ color: "inherit", fontWeight: 600 }}>Masuk / daftar akun</Link> <span className="chip c-info" style={{ padding: "2px 8px", fontSize: 10 }}>pratinjau</span>
       </div>
     </main>
   );

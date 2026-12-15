@@ -1,11 +1,4 @@
 /* ================= Font (disertakan, jalan offline) ================= */
-@font-face { font-family: "Cormorant"; src: url(../../public/fonts/Cormorant.woff2) format("woff2"); font-weight: 300 700; font-display: block; }
-@font-face { font-family: "Playfair"; src: url(../../public/fonts/Playfair.woff2) format("woff2"); font-weight: 400 900; font-display: block; }
-@font-face { font-family: "DMSerif"; src: url(../../public/fonts/DMSerif.woff2) format("woff2"); font-weight: 400; font-display: block; }
-@font-face { font-family: "Manrope"; src: url(../../public/fonts/Manrope.woff2) format("woff2"); font-weight: 200 800; font-display: block; }
-@font-face { font-family: "Sora"; src: url(../../public/fonts/Sora.woff2) format("woff2"); font-weight: 100 800; font-display: block; }
-@font-face { font-family: "Montserrat"; src: url(../../public/fonts/Montserrat.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
-@font-face { font-family: "Outfit"; src: url(../../public/fonts/Outfit.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
 
 /* ================= Panggung ================= */
 /* Semua ukuran memakai cqmin/cqw/cqh (relatif ke panggung): sama persis di LED, pratinjau, dan rasio apa pun.

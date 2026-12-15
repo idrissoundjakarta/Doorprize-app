@@ -6,6 +6,10 @@ import { join, relative, sep } from "node:path";
 
 const OUT = new URL("../out/", import.meta.url).pathname;
 const SKIP = new Set(["sw.js", ".nojekyll", "404.html"]);
+// Font: hanya yang dipakai bawaan (template & UI) disimpan di awal. Font lain disimpan otomatis
+// saat pertama dipakai (service worker menyimpan setiap file yang diambil).
+const fontList = JSON.parse(readFileSync(new URL("../src/show/fontList.json", import.meta.url), "utf8"));
+const PRECACHE_FONTS = new Set(fontList.filter((f) => f.precache).flatMap((f) => f.faces.map((x) => `fonts/${x.file}`)));
 
 function walk(dir) {
   return readdirSync(dir).flatMap((f) => {
@@ -19,6 +23,7 @@ const files = [];
 for (const p of walk(OUT).sort()) {
   let rel = relative(OUT, p).split(sep).join("/");
   if (SKIP.has(rel) || rel.endsWith(".txt") || rel.startsWith("_not-found")) continue;
+  if (rel.startsWith("fonts/") && !PRECACHE_FONTS.has(rel)) continue;
   hash.update(rel).update(readFileSync(p));
   // Halaman: simpan dengan alamat yang dibuka pengguna ("./" dan "show/").
   if (rel === "index.html") rel = "./";

@@ -1,0 +1,23 @@
+[
+  { "id": "Cormorant", "label": "Cormorant Garamond", "group": "Elegan & mewah", "serif": true, "precache": true, "faces": [{ "file": "Cormorant.woff2", "weight": "300 700" }] },
+  { "id": "Playfair", "label": "Playfair Display", "group": "Elegan & mewah", "serif": true, "faces": [{ "file": "Playfair.woff2", "weight": "400 900" }] },
+  { "id": "DMSerif", "label": "DM Serif Display", "group": "Elegan & mewah", "serif": true, "faces": [{ "file": "DMSerif.woff2", "weight": "400" }] },
+  { "id": "Cinzel", "label": "Cinzel", "group": "Elegan & mewah", "serif": true, "faces": [{ "file": "Cinzel.woff2", "weight": "400 900" }] },
+  { "id": "BodoniModa", "label": "Bodoni Moda", "group": "Elegan & mewah", "serif": true, "faces": [{ "file": "BodoniModa.woff2", "weight": "400 900" }] },
+  { "id": "Marcellus", "label": "Marcellus", "group": "Elegan & mewah", "serif": true, "faces": [{ "file": "Marcellus.woff2", "weight": "400" }] },
+  { "id": "Manrope", "label": "Manrope", "group": "Modern & korporat", "serif": false, "precache": true, "faces": [{ "file": "Manrope.woff2", "weight": "200 800" }] },
+  { "id": "Sora", "label": "Sora", "group": "Modern & korporat", "serif": false, "precache": true, "faces": [{ "file": "Sora.woff2", "weight": "100 800" }] },
+  { "id": "Montserrat", "label": "Montserrat", "group": "Modern & korporat", "serif": false, "faces": [{ "file": "Montserrat.woff2", "weight": "100 900" }] },
+  { "id": "Outfit", "label": "Outfit", "group": "Modern & korporat", "serif": false, "precache": true, "faces": [{ "file": "Outfit.woff2", "weight": "100 900" }] },
+  { "id": "PlusJakarta", "label": "Plus Jakarta Sans", "group": "Modern & korporat", "serif": false, "faces": [{ "file": "PlusJakarta.woff2", "weight": "200 800" }] },
+  { "id": "Poppins", "label": "Poppins", "group": "Modern & korporat", "serif": false, "faces": [{ "file": "Poppins-400.woff2", "weight": "400" }, { "file": "Poppins-600.woff2", "weight": "600" }, { "file": "Poppins-800.woff2", "weight": "800" }] },
+  { "id": "Inter", "label": "Inter", "group": "Modern & korporat", "serif": false, "faces": [{ "file": "Inter.woff2", "weight": "100 900" }] },
+  { "id": "SpaceGrotesk", "label": "Space Grotesk", "group": "Modern & korporat", "serif": false, "faces": [{ "file": "SpaceGrotesk.woff2", "weight": "300 700" }] },
+  { "id": "Urbanist", "label": "Urbanist", "group": "Modern & korporat", "serif": false, "faces": [{ "file": "Urbanist.woff2", "weight": "100 900" }] },
+  { "id": "Fredoka", "label": "Fredoka", "group": "Meriah & playful", "serif": false, "faces": [{ "file": "Fredoka.woff2", "weight": "300 700" }] },
+  { "id": "Baloo2", "label": "Baloo 2", "group": "Meriah & playful", "serif": false, "faces": [{ "file": "Baloo2.woff2", "weight": "400 800" }] },
+  { "id": "Righteous", "label": "Righteous", "group": "Meriah & playful", "serif": false, "faces": [{ "file": "Righteous.woff2", "weight": "400" }] },
+  { "id": "BebasNeue", "label": "Bebas Neue", "group": "Tegas & display", "serif": false, "faces": [{ "file": "BebasNeue.woff2", "weight": "400" }] },
+  { "id": "Oswald", "label": "Oswald", "group": "Tegas & display", "serif": false, "faces": [{ "file": "Oswald.woff2", "weight": "200 700" }] },
+  { "id": "Anton", "label": "Anton", "group": "Tegas & display", "serif": false, "faces": [{ "file": "Anton.woff2", "weight": "400" }] }
+]

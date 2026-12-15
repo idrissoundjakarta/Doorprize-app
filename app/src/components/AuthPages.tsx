@@ -19,12 +19,12 @@ function AuthShell({ children, wide = false }: { children: React.ReactNode; wide
   return (
     <main className="auth">
       <div className="auth-top">
-        <Link href="/" className="auth-logo"><Logo /></Link>
+        <Link prefetch={false} href="/" className="auth-logo"><Logo /></Link>
       </div>
       <PreviewBanner />
       <div className={`auth-card card col ${wide ? "wide" : ""}`}>{children}</div>
       <div className="small muted auth-foot">
-        <Link href="/privasi/">Kebijakan privasi</Link> · Data peserta undian tidak pernah dikirim ke server.
+        <Link prefetch={false} href="/privasi/">Kebijakan privasi</Link> · Data peserta undian tidak pernah dikirim ke server.
       </div>
     </main>
   );
@@ -140,7 +140,7 @@ function DaftarForm({ initialEmail }: { initialEmail: string }) {
       <div className="consent">
         <label className="check">
           <input type="checkbox" checked={f.agree} onChange={(e) => set({ agree: e.target.checked })} />
-          <span>Saya menyetujui <Link href="/privasi/" target="_blank">kebijakan privasi</Link>. <b>Wajib</b></span>
+          <span>Saya menyetujui <Link prefetch={false} href="/privasi/" target="_blank">kebijakan privasi</Link>. <b>Wajib</b></span>
         </label>
         {err("agree", "Centang untuk melanjutkan")}
         <label className="check">
@@ -184,7 +184,7 @@ export function AkunPage() {
       <AuthShell>
         <div className="h2" style={{ fontSize: 24 }}>Belum masuk</div>
         <div className="muted">Masuk dulu untuk melihat akun.</div>
-        <Link href="/masuk/" className="btn b-pri btn-block">Masuk atau daftar</Link>
+        <Link prefetch={false} href="/masuk/" className="btn b-pri btn-block">Masuk atau daftar</Link>
       </AuthShell>
     );
 
@@ -195,8 +195,8 @@ export function AkunPage() {
   return (
     <main className="auth">
       <div className="auth-top">
-        <Link href="/" className="auth-logo"><Logo /></Link>
-        <Link href="/" className="btn b-sm b-sec right">← Kembali ke aplikasi</Link>
+        <Link prefetch={false} href="/" className="auth-logo"><Logo /></Link>
+        <Link prefetch={false} href="/" className="btn b-sm b-sec right">← Kembali ke aplikasi</Link>
       </div>
       <PreviewBanner />
       <div className="akun">
@@ -255,7 +255,7 @@ export function AkunPage() {
         <div className="card col">
           <div className="lbl">Privasi & data</div>
           <div className="small muted" style={{ lineHeight: 1.6 }}>
-            Yang disimpan di akun: nama, email, perusahaan, peran, jenis acara, dan jumlah pemakaian. <b>Daftar peserta, nama, dan nomor kupon tidak pernah dikirim ke server</b>; semuanya tetap di perangkat yang menjalankan acara. <Link href="/privasi/">Baca kebijakan privasi</Link>.
+            Yang disimpan di akun: nama, email, perusahaan, peran, jenis acara, dan jumlah pemakaian. <b>Daftar peserta, nama, dan nomor kupon tidak pernah dikirim ke server</b>; semuanya tetap di perangkat yang menjalankan acara. <Link prefetch={false} href="/privasi/">Baca kebijakan privasi</Link>.
           </div>
           <div className="row wrap" style={{ gap: 10 }}>
             <button className="btn b-sec" onClick={() => setDialog("keluar")}>Keluar</button>
@@ -282,8 +282,8 @@ export function PrivasiPage() {
   return (
     <main className="auth">
       <div className="auth-top">
-        <Link href="/" className="auth-logo"><Logo /></Link>
-        <Link href="/" className="btn b-sm b-sec right">← Kembali ke aplikasi</Link>
+        <Link prefetch={false} href="/" className="auth-logo"><Logo /></Link>
+        <Link prefetch={false} href="/" className="btn b-sm b-sec right">← Kembali ke aplikasi</Link>
       </div>
       <div className="auth-banner"><b>Draf</b> · Perlu ditinjau orang yang paham hukum (UU PDP) sebelum dipublikasikan.</div>
       <article className="card privasi">

@@ -21,6 +21,7 @@ import { resetAutoLow, useAutoLow } from "@/lib/perf";
 import { NS, ns } from "@/lib/ns";
 import Link from "next/link";
 import { initials, useAccount } from "@/lib/account";
+import { isCustom, warmFonts } from "@/lib/fonts";
 import { Dialog, Logo, useToast } from "./ui";
 import { useOffline, type OfflineStatus } from "@/lib/pwa";
 
@@ -78,6 +79,12 @@ export function Operator() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [command, tab, solo, dialog]);
+
+  // Font yang dipakai acara ini disimpan untuk offline (juga saat acara dibuka dari file di laptop lain).
+  const fontKey = state ? `${state.settings.theme.fontTitle}|${state.settings.theme.fontBody}` : "";
+  useEffect(() => {
+    if (fontKey) warmFonts(fontKey.split("|").filter((id) => !isCustom(id)));
+  }, [fontKey]);
 
   useEffect(() => {
     if (blockedAt) showToast("Data belum lengkap. Cek daftar di atas tombol, lalu perbaiki di Setup", "warn");
@@ -424,8 +431,8 @@ function OperatorLocked({ onTakeOver }: { onTakeOver: () => void }) {
 function AccountChip() {
   const acc = useAccount();
   return acc ? (
-    <Link href="/akun/" className="acc-chip" title="Akun (pratinjau)"><i>{initials(acc.name)}</i><span className="acc-name">{acc.name.split(" ")[0]}</span></Link>
+    <Link prefetch={false} href="/akun/" className="acc-chip" title="Akun (pratinjau)"><i>{initials(acc.name)}</i><span className="acc-name">{acc.name.split(" ")[0]}</span></Link>
   ) : (
-    <Link href="/masuk/" className="acc-chip guest" title="Masuk atau daftar (pratinjau)">Masuk</Link>
+    <Link prefetch={false} href="/masuk/" className="acc-chip guest" title="Masuk atau daftar (pratinjau)">Masuk</Link>
   );
 }

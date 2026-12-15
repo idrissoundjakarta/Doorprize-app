@@ -7,6 +7,7 @@ import { fit } from "@/lib/fit";
 import { isLightPalette } from "@/lib/color";
 import { isGrandSession, objColors, objectsOf, pyroOn } from "@/lib/objects";
 import { Pyro } from "./Pyro";
+import { fontStack, useThemeFonts } from "@/lib/fonts";
 import { Background } from "./Background";
 import { Confetti } from "./Confetti";
 import { Ornaments3D } from "./Ornaments3D";
@@ -44,6 +45,7 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
   const pal = th.palette;
   const grand = isGrand(state);
   const low = useLowQuality(th);
+  useThemeFonts(th); // font upload (font brand) dimuat dari penyimpanan perangkat
 
   // Ukur kelancaran animasi di jendela ini (untuk mode hemat otomatis).
   const autoLow = useAutoLow();
@@ -79,8 +81,8 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
     "--o2": objColors(pal).obj2,
     "--t": pal.text,
     "--m": pal.muted,
-    "--ft": `${th.fontTitle}, serif`,
-    "--fb": `${th.fontBody}, sans-serif`,
+    "--ft": fontStack(th.fontTitle, "serif"),
+    "--fb": fontStack(th.fontBody, "sans-serif"),
   } as CSSProperties;
 
   const confettiColors = useMemo(() => {
