@@ -69,7 +69,15 @@ export type ShowcaseObject = "bertingkat" | "tunggal" | "panggungkado" | "kotak"
 export type RevealObject = "balon" | "kado" | "bintang" | "confetti" | "polos";
 /** Percikan emas (cold spark) di layar pemenang: hanya sesi Grand prize, semua pemenang, atau tidak ada. */
 export type PyroMode = "grand" | "semua" | "tidak";
-export type SceneObjects = { showcase: ShowcaseObject; reveal: RevealObject; pyro?: PyroMode };
+/** Objek layar pemenang yang bisa dipilih bebas (boleh lebih dari satu; kosong = polos). */
+export type RevealItem = "balon" | "bintang" | "kado" | "pita" | "confetti";
+export type SceneObjects = {
+  showcase: ShowcaseObject;
+  /** Paket lama (sebelum pilihan bebas); dipakai hanya kalau revealItems kosong. */
+  reveal: RevealObject;
+  revealItems?: RevealItem[];
+  pyro?: PyroMode;
+};
 
 export type Theme = {
   template: Template;

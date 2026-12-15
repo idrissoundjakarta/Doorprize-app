@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { makeGift as makeNiceGift } from "./giftShapes";
 
 /**
  * Ornamen 3D di layar pemenang:
@@ -80,7 +80,6 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
   };
   const foil = (color: string) => new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: 0.14, envMapIntensity: 1.6 });
   const ribbonMat = new THREE.MeshStandardMaterial({ color: o.ribbon, metalness: 1, roughness: 0.22, envMapIntensity: 1.4, side: THREE.DoubleSide });
-  const giftMat = new THREE.MeshPhysicalMaterial({ color: o.gift, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.15 });
   const stringMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
 
   // ---------- Bentuk ----------
@@ -110,7 +109,6 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
   const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.32, bevelSize: 0.2, bevelSegments: o.hemat ? 4 : 8, curveSegments: 4 });
   starGeo.center();
 
-  const giftGeo = new RoundedBoxGeometry(1, 1, 1, 3, 0.06);
 
   const makeBalloon = (col: string) => {
     const metal = col.startsWith("metal:");
@@ -136,32 +134,15 @@ export function createOrnamentScene(canvas: HTMLCanvasElement, o: OrnamentOption
     g.add(m);
     return g;
   };
+  // Kado: bentuk kado nyata yang sama dengan "Panggung + kado" (kertas doff, pita satin glossy, pita pom-pom).
+  // Digeser turun setengah supaya titik tengahnya sama dengan kado lama (posisi & animasi tetap).
   const makeGift = (i: number) => {
-    const g = new THREE.Group();
-    const box = new THREE.Mesh(giftGeo, giftMat);
-    g.add(box);
-    const lid = new THREE.Mesh(new RoundedBoxGeometry(1.08, 0.22, 1.08, 2, 0.04), giftMat);
-    lid.position.y = 0.45;
-    g.add(lid);
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.1, 1.1), ribbonMat));
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.18), ribbonMat));
-    // Pita kupu-kupu: dua lengkung pipih + dua ekor.
-    for (const s of [-1, 1]) {
-      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 10, 28), ribbonMat);
-      loop.scale.set(1.25, 1, 0.45);
-      loop.position.set(s * 0.22, 0.7, 0);
-      loop.rotation.set(0, 0, s * 0.45);
-      g.add(loop);
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 0.02), ribbonMat);
-      tail.position.set(s * 0.12, 0.5, 0.56);
-      tail.rotation.z = s * 0.5;
-      g.add(tail);
-    }
-    const knotB = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), ribbonMat);
-    knotB.position.y = 0.66;
-    g.add(knotB);
-    g.rotation.y = rnd(i, 3) * 0.8 - 0.4;
-    return g;
+    const w = new THREE.Group();
+    const k = makeNiceGift(1, { box: o.gift, ribbon: o.ribbon, hemat: o.hemat });
+    k.group.position.y = -0.5;
+    w.add(k.group);
+    w.rotation.y = rnd(i, 3) * 0.8 - 0.4;
+    return w;
   };
   const makeCurl = (i: number) => {
     // Pita serpentin: spiral pipih yang menjuntai.

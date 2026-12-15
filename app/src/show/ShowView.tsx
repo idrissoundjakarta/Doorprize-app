@@ -5,7 +5,7 @@ import { SCENE_MOOD, TEMPO_MS, eligible, manualSteps, getDraw, getParticipant, g
 import type { Prize, ShowState } from "@/engine/types";
 import { fit } from "@/lib/fit";
 import { isLightPalette } from "@/lib/color";
-import { isGrandSession, objColors, objectsOf, pyroOn } from "@/lib/objects";
+import { isGrandSession, objColors, objectsOf, pyroOn, revealItemsOf } from "@/lib/objects";
 import { Pyro } from "./Pyro";
 import { fontStack, useThemeFonts } from "@/lib/fonts";
 import { Background } from "./Background";
@@ -89,15 +89,15 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
     const { obj, obj2 } = objColors(pal);
     return [obj, obj2, pal.primary, pal.text, ...(grand ? ["#ffffff"] : [])];
   }, [pal, grand]);
-  const objects = objectsOf(state);
+  const revealItems = revealItemsOf(state);
   const pyro = sc.kind === "reveal" && pyroOn(state, sc.session, sc.prize);
 
   return (
     <div className={`stage ${isLightPalette(pal) ? "light" : "dark"}`} style={vars}>
       {!bare && <Background theme={th} intensity={intensity} />}
-      {sc.kind === "reveal" && !state.blank && objects.reveal !== "polos" && <Ornaments3D key={`o${state.sceneSeq}`} state={state} grand={grand} />}
+      {sc.kind === "reveal" && !state.blank && revealItems.length > 0 && <Ornaments3D key={`o${state.sceneSeq}`} state={state} grand={grand} />}
       {sc.kind === "reveal" && !state.blank && pyro && <Pyro sceneAt={state.sceneAt} seed={state.sceneSeq} color={objColors(pal).obj} glow={objColors(pal).obj2} light={isLightPalette(pal)} low={low} />}
-      {sc.kind === "reveal" && !state.blank && objects.reveal !== "polos" && <Confetti key={state.sceneSeq} colors={confettiColors} seed={state.sceneSeq} big={grand} low={low} />}
+      {sc.kind === "reveal" && !state.blank && revealItems.includes("confetti") && <Confetti key={state.sceneSeq} colors={confettiColors} seed={state.sceneSeq} big={grand} low={low} />}
 
       <Brand state={state} compact={sc.kind === "draw" || sc.kind === "reveal"} />
       {state.rehearsal && <div className="rehearsal-badge">GLADI</div>}

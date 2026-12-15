@@ -8,7 +8,7 @@ import { createShow, emptyShow, generateRange, sampleParticipants, sampleSession
 import type { DrawStyle, Palette, Participant, PyroMode, Session, Settings, ShowState, Template, Theme } from "@/engine/types";
 import { paletteFromImage } from "@/lib/color";
 import { randomPalette } from "@/lib/randomPalette";
-import { PYRO_INFO, REVEAL_INFO, SHOWCASE_INFO, isGrandSession, objectsOf } from "@/lib/objects";
+import { PYRO_INFO, REVEAL_ITEMS, SHOWCASE_INFO, isGrandSession, objectsOf, revealItemsOf } from "@/lib/objects";
 import { fileToDataUrl } from "@/lib/image";
 import { parseRows, readSpreadsheet } from "@/lib/import";
 import { STYLE_INFO, TEMPLATE_PRESET } from "@/show/presets";
@@ -705,6 +705,7 @@ const MANUAL_FLOW: Record<DrawStyle, string[]> = {
 
 function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings; setSettings: (p: Partial<Settings>) => void; onPreview: (s: DrawStyle) => void; onPreviewScene: (k: PreviewKind) => void }) {
   const objects = objectsOf({ settings: st });
+  const items = revealItemsOf({ settings: st });
   const setObj = (patch: Partial<typeof objects>, k: PreviewKind) => {
     setSettings({ objects: { ...objects, ...patch } });
     onPreviewScene(k);
@@ -755,15 +756,20 @@ function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings
             </button>
           ))}
         </div>
-        <div style={{ marginTop: 6 }}><b style={{ fontSize: 14 }}>Layar pemenang</b> <span className="small muted">· saat pemenang diumumkan</span></div>
+        <div style={{ marginTop: 6 }}><b style={{ fontSize: 14 }}>Layar pemenang</b> <span className="small muted">· saat pemenang diumumkan · pilih satu atau lebih</span></div>
         <div className="obj-grid">
-          {(Object.keys(REVEAL_INFO) as (keyof typeof REVEAL_INFO)[]).map((k) => (
-            <button key={k} className={`obj-opt ${objects.reveal === k ? "on" : ""}`} onClick={() => setObj({ reveal: k }, "reveal")}>
-              <ObjIcon kind={k} />
-              <span><b>{REVEAL_INFO[k].label}</b><span className="small muted">{REVEAL_INFO[k].desc}</span></span>
-            </button>
-          ))}
+          {REVEAL_ITEMS.map(({ id, label, desc }) => {
+            const on = items.includes(id);
+            return (
+              <button key={id} className={`obj-opt pick ${on ? "on" : ""}`} aria-pressed={on} onClick={() => setObj({ revealItems: on ? items.filter((x) => x !== id) : REVEAL_ITEMS.map((r) => r.id).filter((x) => x === id || items.includes(x)) }, "reveal")}>
+                <ObjIcon kind={id} />
+                <span><b>{label}</b><span className="small muted">{desc}</span></span>
+                <i className="obj-check">{on ? "✓" : ""}</i>
+              </button>
+            );
+          })}
         </div>
+        <div className="small muted">{items.length === 0 ? "Tidak ada yang dipilih: layar pemenang polos, paling bersih." : `Dipakai: ${REVEAL_ITEMS.filter((r) => items.includes(r.id)).map((r) => r.label).join(" + ")}`}</div>
         <div style={{ marginTop: 6 }}><b style={{ fontSize: 14 }}>Percikan emas</b> <span className="small muted">· air mancur percikan (cold spark) di layar pemenang</span></div>
         <div className="seg g" style={{ alignSelf: "start" }}>
           {(Object.keys(PYRO_INFO) as PyroMode[]).map((k) => (
@@ -794,6 +800,7 @@ function ObjIcon({ kind }: { kind: string }) {
     balon: <><ellipse cx="9.5" cy="9" rx="4" ry="5" /><ellipse cx="15.5" cy="8" rx="3.3" ry="4.2" /><path d="M9.5 14c0 2 1.5 3 2.5 6M15.5 12.2c0 2.5-2 4-3.5 7.8" /></>,
     kado: <><rect x="5" y="10" width="14" height="9" rx="1" /><rect x="4" y="7" width="16" height="3" rx="1" /><path d="M12 7v12M12 7c-2-3-5-3-4.5-1S12 7 12 7s3.5 0 4.5-1S14 4 12 7" /></>,
     bintang: <path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" />,
+    pita: <path d="M8 4c4 1 4 3 0 4s-4 3 0 4 4 3 0 4-4 3 0 4M15 5c3 1 3 3 0 4s-3 3 0 4 3 3 0 4" />,
     confetti: <><path d="M6 6l2 1M16 5l1 2M10 10l1 2M18 11l-2 1M7 15l2-1M14 15l1 2M11 19l2-1M19 17l-1 2" /></>,
     polos: <rect x="5" y="6" width="14" height="12" rx="2" />,
   };

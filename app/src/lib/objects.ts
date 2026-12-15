@@ -1,4 +1,4 @@
-import type { Palette, PyroMode, SceneObjects, Session, ShowState } from "@/engine/types";
+import type { Palette, PyroMode, RevealItem, RevealObject, SceneObjects, Session, ShowState } from "@/engine/types";
 
 export const DEFAULT_OBJECTS: SceneObjects = { showcase: "bertingkat", reveal: "balon", pyro: "grand" };
 
@@ -18,12 +18,27 @@ export const SHOWCASE_INFO: Record<SceneObjects["showcase"], { label: string; de
   tanpa: { label: "Tanpa podium", desc: "Foto hadiah melayang saja" },
 };
 
-export const REVEAL_INFO: Record<SceneObjects["reveal"], { label: string; desc: string }> = {
-  balon: { label: "Balon & kado", desc: "Buket balon, bintang foil, kado, pita, confetti" },
-  kado: { label: "Kado & pita", desc: "Tanpa balon: kado, pita serpentin, confetti" },
-  bintang: { label: "Bintang foil", desc: "Balon bintang + confetti, elegan" },
-  confetti: { label: "Confetti saja", desc: "Hujan confetti foil, tanpa objek lain" },
-  polos: { label: "Polos", desc: "Tanpa objek & confetti, paling bersih" },
+/** Objek layar pemenang yang bisa dipilih bebas (boleh digabung). */
+export const REVEAL_ITEMS: { id: RevealItem; label: string; desc: string }[] = [
+  { id: "balon", label: "Balon", desc: "Buket balon kiri-kanan" },
+  { id: "bintang", label: "Bintang foil", desc: "Balon bintang mengilap" },
+  { id: "kado", label: "Kado", desc: "Kotak kado di bawah" },
+  { id: "pita", label: "Pita serpentin", desc: "Pita spiral menjuntai" },
+  { id: "confetti", label: "Confetti", desc: "Hujan confetti foil" },
+];
+
+/** Paket lama → objek yang setara (supaya acara lama tetap tampil sama). */
+const FROM_PRESET: Record<RevealObject, RevealItem[]> = {
+  balon: ["balon", "bintang", "kado", "pita", "confetti"],
+  kado: ["kado", "pita", "confetti"],
+  bintang: ["bintang", "confetti"],
+  confetti: ["confetti"],
+  polos: [],
+};
+
+export const revealItemsOf = (state: Pick<ShowState, "settings">): RevealItem[] => {
+  const o = objectsOf(state);
+  return o.revealItems ?? FROM_PRESET[o.reveal] ?? FROM_PRESET.balon;
 };
 
 export const PYRO_INFO: Record<PyroMode, { label: string; desc: string }> = {

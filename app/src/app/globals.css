@@ -115,6 +115,10 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .obj-opt .obj-ico { flex: none; color: var(--mut); background: var(--g); border-radius: 12px; padding: 5px; width: 44px; height: 44px; }
 .obj-opt.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .obj-opt.on .obj-ico { background: var(--ink); color: var(--w); }
+/* Pilihan bisa lebih dari satu: kotak centang di kanan */
+.obj-opt.pick { position: relative; padding-right: 40px; }
+.obj-check { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #cfcfcf; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; }
+.obj-opt.on .obj-check { background: var(--ink); border-color: var(--ink); color: var(--w); }
 .color-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .color-item { background: var(--w); border: 1px solid var(--line); border-radius: 16px; padding: 8px; gap: 10px; }
 @media (max-width: 560px) { .color-grid { grid-template-columns: minmax(0, 1fr); } }

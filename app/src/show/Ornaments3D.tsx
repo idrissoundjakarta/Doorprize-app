@@ -5,7 +5,7 @@ import type { ShowState } from "@/engine/types";
 import { hexToRgb, isLightPalette, mix, rgbToHex } from "@/lib/color";
 import type { OrnamentOptions } from "./three/ornamentScene";
 import { useLowQuality } from "@/lib/perf";
-import { objColors, objectsOf } from "@/lib/objects";
+import { objColors, revealItemsOf } from "@/lib/objects";
 
 /** Pilihan ornamen per template: Gala elegan, Neon paling meriah, Navy paling kalem. */
 function ornamentsFor(state: ShowState, grand: boolean, low: boolean): OrnamentOptions {
@@ -42,25 +42,18 @@ function ornamentsFor(state: ShowState, grand: boolean, low: boolean): OrnamentO
     curls += 2;
     confettiCount = Math.round(confettiCount * 1.5);
   }
-  // Pilihan objek layar pemenang (Setup → Gaya undian).
-  const kind = objectsOf(state).reveal;
-  if (kind === "kado") {
-    balloons = [];
-    stars = 0;
-    gifts += 2;
-    curls += 2;
-  } else if (kind === "bintang") {
-    balloons = [];
-    stars = grand ? 3 : 2;
-    gifts = 0;
-    curls = 0;
-  } else if (kind === "confetti") {
-    balloons = [];
-    stars = 0;
-    gifts = 0;
-    curls = 0;
-    confettiCount = Math.round(confettiCount * 1.4);
-  }
+  // Objek layar pemenang yang dipilih (Setup → Gaya undian), boleh digabung bebas.
+  const items = new Set(revealItemsOf(state));
+  const hasBalloon = items.has("balon");
+  if (!hasBalloon) balloons = [];
+  // Bintang: pendamping buket balon, atau jadi "buket" sendiri kalau tanpa balon.
+  stars = items.has("bintang") ? (hasBalloon ? Math.max(1, stars) : grand ? 3 : 2) : 0;
+  if (!items.has("kado")) gifts = 0;
+  else if (!hasBalloon) gifts += 2;
+  if (!items.has("pita")) curls = 0;
+  else if (!hasBalloon) curls += 2;
+  if (!items.has("confetti")) confettiCount = 0;
+  else if (items.size === 1) confettiCount = Math.round(confettiCount * 1.4);
   if (low) {
     balloons = balloons.length ? balloons.slice(0, Math.max(2, Math.ceil(balloons.length * 0.6))) : [];
     stars = Math.min(stars, 1);
@@ -77,7 +70,7 @@ export function Ornaments3D({ state, grand }: { state: ShowState; grand: boolean
   const ref = useRef<HTMLCanvasElement>(null);
   const { sceneAt } = state;
   const low = useLowQuality(state.settings.theme);
-  const key = JSON.stringify([state.settings.theme.template, state.settings.theme.palette, low, grand, objectsOf(state).reveal]);
+  const key = JSON.stringify([state.settings.theme.template, state.settings.theme.palette, low, grand, revealItemsOf(state).join(",")]);
   useEffect(() => {
     let alive = true, raf = 0, dispose = () => {};
     const cv = ref.current!;
