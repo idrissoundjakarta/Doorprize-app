@@ -458,7 +458,7 @@ function LoginGate() {
       <div className="auth-top"><Logo /></div>
       <div className="auth-card card col">
         <div className="h2" style={{ fontSize: 26 }}>Masuk dulu, sekali saja</div>
-        <div className="muted" style={{ lineHeight: 1.6 }}>Pakai Google atau tautan lewat email, tanpa password. Setelah masuk, aplikasi tetap jalan tanpa internet saat acara.</div>
+        <div className="muted" style={{ lineHeight: 1.6 }}>Pakai akun Google, tanpa password. Setelah masuk, aplikasi tetap jalan tanpa internet saat acara.</div>
         <Link prefetch={false} href="/masuk/" className="btn b-pri btn-block">Masuk atau daftar</Link>
         <div className="small muted">Data peserta undian tidak pernah dikirim ke server.</div>
       </div>

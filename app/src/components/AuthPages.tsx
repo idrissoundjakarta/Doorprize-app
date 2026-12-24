@@ -33,6 +33,12 @@ function AuthShell({ children, wide = false }: { children: React.ReactNode; wide
 }
 
 // ======================= Masuk / Daftar =======================
+/**
+ * Masuk lewat tautan email: DITUNDA (24 Des 2026, keputusan Pak Adi), belum perlu layanan pengirim email.
+ * Kodenya tetap ada; ubah ke true untuk menampilkan lagi.
+ */
+const EMAIL_LINK = false;
+
 type Step = "email" | "cek" | "daftar";
 
 export function MasukPage() {
@@ -106,19 +112,23 @@ export function MasukPage() {
       {step === "email" && (
         <>
           <div className="h2" style={{ fontSize: 26 }}>Masuk atau daftar</div>
-          <div className="muted" style={{ lineHeight: 1.6 }}>Untuk penyelenggara acara (EO, PIC perusahaan, HR, Marcom). Tanpa password: kami kirim tautan masuk ke email kamu.</div>
-          <label className="f">
-            Email kerja
-            <input className="field" type="email" inputMode="email" autoComplete="email" placeholder="nama@perusahaan.co.id" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendLink()} autoFocus />
-            {touched && !emailOk && <span className="small" style={{ color: "var(--dng-t)" }}>Format email belum benar</span>}
-          </label>
+          <div className="muted" style={{ lineHeight: 1.6 }}>Untuk penyelenggara acara (EO, PIC perusahaan, HR, Marcom). {EMAIL_LINK ? "Tanpa password: kami kirim tautan masuk ke email kamu." : "Masuk dengan akun Google, tanpa password."}</div>
+          {EMAIL_LINK && (
+            <>
+              <label className="f">
+                Email kerja
+                <input className="field" type="email" inputMode="email" autoComplete="email" placeholder="nama@perusahaan.co.id" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendLink()} autoFocus />
+                {touched && !emailOk && <span className="small" style={{ color: "var(--dng-t)" }}>Format email belum benar</span>}
+              </label>
+              <button className="btn b-pri btn-block" onClick={() => void sendLink()} disabled={busy}>{busy ? "Memproses…" : "Kirim tautan masuk"}</button>
+              <div className="auth-or"><span>atau</span></div>
+            </>
+          )}
           {err && <div className="small" style={{ color: "var(--dng-t)" }}>{err}</div>}
-          <button className="btn b-pri btn-block" onClick={() => void sendLink()} disabled={busy}>{busy ? "Memproses…" : "Kirim tautan masuk"}</button>
-          <div className="auth-or"><span>atau</span></div>
-          <button className="btn b-sec btn-block" onClick={() => void google()} disabled={busy}>
-            <GoogleIcon /> Lanjut dengan Google
+          <button className={`btn ${EMAIL_LINK ? "b-sec" : "b-pri"} btn-block`} onClick={() => void google()} disabled={busy}>
+            <GoogleIcon /> {busy && !EMAIL_LINK ? "Memproses…" : "Lanjut dengan Google"}
           </button>
-          <div className="small muted" style={{ textAlign: "center" }}>Belum punya akun? Masukkan email di atas, akun dibuat otomatis.</div>
+          <div className="small muted" style={{ textAlign: "center" }}>{EMAIL_LINK ? "Belum punya akun? Masukkan email di atas, akun dibuat otomatis." : "Belum punya akun? Akun dibuat otomatis saat pertama masuk."}</div>
         </>
       )}
 
