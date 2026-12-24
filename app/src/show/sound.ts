@@ -1,3 +1,5 @@
+import type { SoundPack } from "@/engine/types";
+
 /**
  * Suara yang dibuat lewat kode (WebAudio), tanpa file audio.
  * Browser baru mengizinkan suara setelah ada interaksi (klik/tombol) di jendela itu,
@@ -204,6 +206,118 @@ function sparkle(start: number, n: number, base: number, vol: number) {
   }
 }
 
+// ================= Paket suara (rekaman orkestra asli, VSCO-2-CE, lisensi CC0) =================
+// File ada di public/sfx/<paket>/<cue>.mp3. Bila file belum tersedia (belum pernah diunduh & sedang
+// offline), bunyi lama yang dibuat lewat kode dipakai sebagai cadangan, jadi show tidak pernah senyap.
+
+export const SOUND_PACKS: { id: SoundPack; label: string; desc: string }[] = [
+  { id: "elegan", label: "Elegan", desc: "Orkestra gala: harpa, biola, terompet, timpani" },
+  { id: "meriah", label: "Meriah", desc: "Marching band pesta: drum, terompet, tamborin" },
+  { id: "boom", label: "Boom", desc: "Paling rame: dentuman besar & kembang api" },
+];
+const CUES = [
+  "pembuka", "layar-hadiah", "undian-cepat", "undian-normal", "undian-dramatis",
+  "angka-1", "angka-2", "angka-3", "angka-4", "angka-5", "angka-6", "angka-7", "angka-terakhir",
+  "pemenang", "pemenang-grand",
+] as const;
+type Cue = (typeof CUES)[number];
+
+let pack: SoundPack = "elegan";
+const bufs = new Map<string, AudioBuffer | null>();
+const loading = new Map<string, Promise<AudioBuffer | null>>();
+const sfxUrl = (p: SoundPack, cue: Cue) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/sfx/${p}/${cue}.mp3`;
+
+function loadCue(p: SoundPack, cue: Cue): Promise<AudioBuffer | null> {
+  const key = `${p}/${cue}`;
+  const got = loading.get(key);
+  if (got) return got;
+  const job = (async () => {
+    const c = ac();
+    if (!c) return null;
+    try {
+      const res = await fetch(sfxUrl(p, cue));
+      if (!res.ok) throw new Error(String(res.status));
+      const b = await c.decodeAudioData(await res.arrayBuffer());
+      bufs.set(key, b);
+      return b;
+    } catch {
+      loading.delete(key); // coba lagi lain kali (misalnya setelah online)
+      return null;
+    }
+  })();
+  loading.set(key, job);
+  return job;
+}
+
+/** Pakai paket ini untuk semua suara di jendela ini, dan siapkan file-filenya. */
+export function setSoundPack(p: SoundPack | undefined): void {
+  pack = p ?? "elegan";
+  CUES.forEach((cue) => void loadCue(pack, cue));
+}
+
+/**
+ * Unduh file paket (tanpa memutar) supaya tersimpan untuk offline.
+ * Dipanggil dari jendela operator, jadi saat show nanti filenya sudah ada di perangkat.
+ */
+export async function prefetchSoundPack(p: SoundPack | undefined): Promise<void> {
+  if (typeof window === "undefined") return;
+  const k = p ?? "elegan";
+  // Kunjungan pertama: tunggu service worker aktif dulu, supaya file yang diambil ikut tersimpan.
+  const sw = navigator.serviceWorker;
+  if (sw && !sw.controller) {
+    await new Promise<void>((res) => {
+      sw.addEventListener("controllerchange", () => res(), { once: true });
+      setTimeout(res, 20000);
+    });
+  }
+  CUES.forEach((cue) => void fetch(sfxUrl(k, cue)).catch(() => {}));
+}
+
+/** Putar satu cue paket aktif. false = file belum siap (pakai bunyi cadangan). */
+function playCue(cue: Cue, p: SoundPack = pack): boolean {
+  const c = ready();
+  const b = bufs.get(`${p}/${cue}`);
+  if (!c || !b) return false;
+  const src = c.createBufferSource();
+  src.buffer = b;
+  src.connect(out(c).dry); // rekaman sudah membawa gema aulanya sendiri
+  src.start();
+  return true;
+}
+
+let preview: AudioBufferSourceNode | null = null;
+/** Tombol "Coba dengar": putar contoh (fanfare pemenang) paket itu. Mengembalikan durasi (detik). */
+export async function previewSoundPack(p: SoundPack, vol: number, onEnd?: () => void): Promise<number> {
+  unlockAudio();
+  stopPreview();
+  setVolume(vol);
+  const b = await loadCue(p, "pemenang");
+  const c = ready();
+  if (!c || !b) {
+    onEnd?.();
+    return 0;
+  }
+  const src = c.createBufferSource();
+  src.buffer = b;
+  src.connect(out(c).dry);
+  src.onended = () => {
+    if (preview === src) preview = null;
+    onEnd?.();
+  };
+  src.start();
+  preview = src;
+  return b.duration;
+}
+export function stopPreview(): void {
+  try {
+    preview?.stop();
+  } catch {}
+  preview = null;
+}
+
+/** Kilau saat layar hadiah muncul (hanya dari paket; tanpa cadangan supaya tetap tenang). */
+export const sfxShowcase = () => void playCue("layar-hadiah");
+
 /** Klik halus (reel lewat, putaran). */
 export const sfxTick = (strong = false) => tone(strong ? 1320 : 1760, 0, strong ? 0.25 : 0.06, strong ? 0.12 : 0.04, "triangle", 0.15);
 
@@ -215,6 +329,7 @@ const STEP_SEMI = [0, 4, 7, 12, 16, 19, 24, 28];
  * Nadanya naik setiap langkah (k = 1, 2, 3…). Langkah terakhir (`final`) paling besar.
  */
 export const sfxHit = (k: number, final = false) => {
+  if (playCue(final ? "angka-terakhir" : (`angka-${Math.min(7, Math.max(1, k))}` as Cue))) return;
   const semi = STEP_SEMI[Math.min(STEP_SEMI.length - 1, Math.max(0, k - 1))];
   const root = 261.63 * Math.pow(2, semi / 12); // C4 naik bertahap
   boom(0, final ? 0.9 : 0.7, final ? 160 : 130, 40, final ? 0.8 : 0.5);
@@ -225,16 +340,30 @@ export const sfxHit = (k: number, final = false) => {
   sparkle(0.03, final ? 9 : 4, root * 2, final ? 0.05 : 0.04);
 };
 
-/** Hembusan naik untuk opener. */
-export const sfxSwell = () => {
+/**
+ * Pembuka gaya undian (amplop, kado, dll.). Dengan paket suara aktif, bunyi "undian" dari paket
+ * sudah mengisi momen ini, jadi hanya bunyi cadangan yang dipakai.
+ */
+export const sfxIntro = () => {
+  if (bufs.get(`${pack}/undian-normal`)) return;
+  sfxSwellSynth();
+};
+const sfxSwellSynth = () => {
   noise(0, 1.6, 0.12, 300, 3000, { swell: true });
   boom(1.55, 0.6);
   brass([392, 493.88, 587.33], 1.55, 1.4, 0.08);
   sparkle(1.6, 6, 783.99, 0.04);
 };
 
+/** Hembusan naik untuk opener. */
+export const sfxSwell = () => {
+  if (playCue("pembuka")) return;
+  sfxSwellSynth();
+};
+
 /** Ketegangan saat undian dimulai: desis naik + drum roll halus. */
 export const sfxRise = (dur: number) => {
+  if (playCue(dur <= 5 ? "undian-cepat" : dur <= 7 ? "undian-normal" : "undian-dramatis")) return;
   noise(0, dur, 0.07, 200, 2400, { swell: true });
   // Drum roll (snare cepat) yang makin keras, berhenti sedikit sebelum akhir.
   const n = Math.floor((dur - 0.3) / 0.055);
@@ -246,6 +375,7 @@ export const sfxRise = (dur: number) => {
 
 /** Fanfare pemenang: dentuman, terompet, simbal, letupan confetti, kilau. */
 export const sfxFanfare = (grand = false) => {
+  if (playCue(grand ? "pemenang-grand" : "pemenang")) return;
   boom(0, 1);
   noise(0, 2.4, 0.3, 10000, 6000, { type: "highpass", wet: 0.6 }); // simbal crash
   // Letupan party popper kiri & kanan

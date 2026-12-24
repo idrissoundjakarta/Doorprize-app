@@ -24,6 +24,12 @@ for (const p of walk(OUT).sort()) {
   let rel = relative(OUT, p).split(sep).join("/");
   if (SKIP.has(rel) || rel.endsWith(".txt") || rel.startsWith("_not-found")) continue;
   if (rel.startsWith("fonts/") && !PRECACHE_FONTS.has(rel)) continue;
+  // Paket suara: tidak disimpan di awal (±1 MB per paket). Paket yang dipilih diambil & disimpan
+  // otomatis oleh aplikasi. Isinya tetap ikut menentukan versi, supaya suara baru ikut terbarui.
+  if (rel.startsWith("sfx/")) {
+    hash.update(rel).update(readFileSync(p));
+    continue;
+  }
   hash.update(rel).update(readFileSync(p));
   // Halaman: simpan dengan alamat yang dibuka pengguna ("./" dan "show/").
   if (rel === "index.html") rel = "./";

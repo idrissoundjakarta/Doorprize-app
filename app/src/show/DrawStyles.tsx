@@ -6,7 +6,7 @@ import { fit } from "@/lib/fit";
 import { hexToRgb, isLightPalette, mix, rgbToHex } from "@/lib/color";
 import { useLowQuality } from "@/lib/perf";
 import { objColors } from "@/lib/objects";
-import { sfxHit, sfxSwell, sfxTick } from "./sound";
+import { sfxHit, sfxIntro, sfxTick } from "./sound";
 
 /**
  * 5 gaya undian. Pemenang SUDAH dipilih engine sebelum animasi dimulai;
@@ -235,7 +235,7 @@ function Amplop({ state, winner, p, t, audio, manual }: DrawProps) {
   // Auto: "hit" saat segel terbuka dan saat kartu dibalik (Manual: bunyi per langkah dari ShowView).
   useHitOn((p >= 0.33 ? 1 : 0) + (p >= 0.88 ? 1 : 0), audio && !manual, 2);
   useEffect(() => {
-    if (audio) sfxSwell();
+    if (audio) sfxIntro();
   }, [audio]);
   const float = Math.sin(t * 1.6) * 0.6 * (1 - card);
   // Manual, menunggu "Balik kartu": kartu bergoyang pelan & tepinya berkilau.
@@ -286,7 +286,7 @@ function Debu({ state, winner, p, audio, manual }: DrawProps) {
   const light = isLightPalette(state.settings.theme.palette);
   const font = state.settings.theme.fontBody;
   useEffect(() => {
-    if (audio) sfxSwell();
+    if (audio) sfxIntro();
   }, [audio]);
   useEffect(() => {
     const cv = ref.current!;
@@ -378,7 +378,7 @@ function Sorot({ winner, p, audio }: DrawProps) {
   const full = easeOut(seg(p, 0.78, 0.96));
   useHitOn(p >= 0.8 ? 1 : 0, audio, 1);
   useEffect(() => {
-    if (audio) sfxSwell();
+    if (audio) sfxIntro();
   }, [audio]);
   const fs = fit(winner.number, 26, 62);
   return (
@@ -406,7 +406,7 @@ function Kado({ state, winner, p, audio, duration, progressAt, manual }: DrawPro
   const hemat = useLowQuality(state.settings.theme);
   const { sceneAt } = state;
   useEffect(() => {
-    if (audio) sfxSwell();
+    if (audio) sfxIntro();
   }, [audio]);
   useHitOn(p >= 0.7 ? 1 : 0, audio && !manual, 1);
   useEffect(() => {

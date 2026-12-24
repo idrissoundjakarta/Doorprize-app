@@ -5,7 +5,8 @@ import { TEMPO_MS } from "@/engine/engine";
 import { uid } from "@/engine/rng";
 import { preflight, preflightOk } from "@/engine/preflight";
 import { createShow, emptyShow, generateRange, sampleParticipants, sampleSessions } from "@/engine/sample";
-import type { DrawStyle, Palette, Participant, PyroMode, Session, Settings, ShowState, Template, Theme } from "@/engine/types";
+import type { DrawStyle, Palette, Participant, PyroMode, Session, Settings, ShowState, SoundPack, Template, Theme } from "@/engine/types";
+import { SOUND_PACKS, previewSoundPack, stopPreview } from "@/show/sound";
 import { paletteFromImage } from "@/lib/color";
 import { randomPalette } from "@/lib/randomPalette";
 import { PYRO_INFO, REVEAL_ITEMS, SHOWCASE_INFO, isGrandSession, objectsOf, revealItemsOf } from "@/lib/objects";
@@ -782,10 +783,50 @@ function StepGaya({ st, setSettings, onPreview, onPreviewScene }: { st: Settings
         <div className="lbl">Suara</div>
         <Toggle on={st.sound} onChange={(v) => setSettings({ sound: v })} label="Suara (fanfare pemenang, efek undian)" />
         {st.sound && (
-          <label className="f">Volume · {Math.round((st.volume ?? 0.8) * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={st.volume ?? 0.8} onChange={(e) => setSettings({ volume: +e.target.value })} /></label>
+          <>
+            <SoundPackPicker st={st} setSettings={setSettings} />
+            <label className="f">Volume · {Math.round((st.volume ?? 0.8) * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={st.volume ?? 0.8} onChange={(e) => setSettings({ volume: +e.target.value })} /></label>
+          </>
         )}
       </div>
     </>
+  );
+}
+
+/** Pilihan paket suara: satu pilihan berlaku untuk semua suara acara, tiap paket bisa dicoba dengar. */
+function SoundPackPicker({ st, setSettings }: { st: Settings; setSettings: (p: Partial<Settings>) => void }) {
+  const cur = st.soundPack ?? "elegan";
+  const [playing, setPlaying] = useState<SoundPack | null>(null);
+  const [loadingPack, setLoadingPack] = useState<SoundPack | null>(null);
+  useEffect(() => () => stopPreview(), []);
+  const listen = async (p: SoundPack) => {
+    if (playing === p) {
+      stopPreview();
+      setPlaying(null);
+      return;
+    }
+    setLoadingPack(p);
+    const d = await previewSoundPack(p, st.volume ?? 0.8, () => setPlaying((x) => (x === p ? null : x)));
+    setLoadingPack(null);
+    setPlaying(d > 0 ? p : null);
+  };
+  return (
+    <div className="col" style={{ gap: 8 }}>
+      <div><b style={{ fontSize: 14 }}>Paket suara</b> <span className="small muted">· satu pilihan untuk semua suara di acara</span></div>
+      <div className="obj-grid">
+        {SOUND_PACKS.map(({ id, label, desc }) => (
+          <div key={id} className={`obj-opt snd ${cur === id ? "on" : ""}`}>
+            <button className="snd-pick" aria-pressed={cur === id} onClick={() => setSettings({ soundPack: id })}>
+              <b>{label}</b>
+              <span className="small muted">{desc}</span>
+            </button>
+            <button className={`btn b-sm ${playing === id ? "b-pri" : "b-sec"} snd-play`} onClick={() => void listen(id)} aria-label={`Coba dengar paket ${label}`}>
+              {loadingPack === id ? "Memuat…" : playing === id ? "■ Stop" : "▶ Dengar"}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

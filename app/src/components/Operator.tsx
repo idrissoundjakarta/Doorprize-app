@@ -9,7 +9,7 @@ import { keyToCommand, toggleFullscreen } from "@/lib/keys";
 import { useShowController } from "@/lib/useShowController";
 import { ledOf, sameAspect } from "@/lib/led";
 import { LedStage } from "@/show/LedStage";
-import { unlockAudio } from "@/show/sound";
+import { prefetchSoundPack, unlockAudio } from "@/show/sound";
 import { Setup } from "./Setup";
 import { preflight, preflightOk } from "@/engine/preflight";
 import { CueList } from "./CueList";
@@ -85,6 +85,12 @@ export function Operator() {
   useEffect(() => {
     if (fontKey) warmFonts(fontKey.split("|").filter((id) => !isCustom(id)));
   }, [fontKey]);
+
+  // Paket suara acara ini juga disimpan untuk offline (diambil sekali saat online).
+  const soundPack = state?.settings.sound ? (state.settings.soundPack ?? "elegan") : null;
+  useEffect(() => {
+    if (soundPack) void prefetchSoundPack(soundPack);
+  }, [soundPack]);
 
   useEffect(() => {
     if (blockedAt) showToast("Data belum lengkap. Cek daftar di atas tombol, lalu perbaiki di Setup", "warn");

@@ -13,7 +13,7 @@ import { Confetti } from "./Confetti";
 import { Ornaments3D } from "./Ornaments3D";
 import { Podium3D } from "./Podium3D";
 import { DrawStyleView, MANUAL_PLAN, planProgress, useClock, useHitOn } from "./DrawStyles";
-import { setVolume, sfxFanfare, sfxRise, sfxSpark, sfxSwell } from "./sound";
+import { setSoundPack, setVolume, sfxFanfare, sfxRise, sfxShowcase, sfxSpark, sfxSwell } from "./sound";
 import { startPerfMonitor, useAutoLow, useLowQuality } from "@/lib/perf";
 
 /**
@@ -58,12 +58,18 @@ export function ShowView({ state, audio = false, bare = false }: { state: ShowSt
   useEffect(() => {
     if (audio) setVolume(vol);
   }, [audio, vol]);
+  // Paket suara: satu pilihan untuk semua suara acara (file disiapkan begitu jendela show terbuka).
+  const soundPack = state.settings.soundPack;
+  useEffect(() => {
+    if (audio) setSoundPack(soundPack);
+  }, [audio, soundPack]);
   const intensity = useIntensity(state);
 
   // Suara saat adegan baru dimulai (tidak diputar ulang setelah refresh).
   useEffect(() => {
     if (!audio || !state.settings.sound || Date.now() - state.sceneAt > 1200) return;
     if (sc.kind === "opener") sfxSwell();
+    if (sc.kind === "showcase") sfxShowcase();
     if (sc.kind === "draw") sfxRise(TEMPO_MS[state.settings.tempo] / 1000);
     if (sc.kind === "reveal") {
       sfxFanfare(grand);

@@ -107,6 +107,9 @@ export type LedSettings = {
   frameH?: number;
 };
 
+/** Paket suara: satu pilihan berlaku untuk semua suara di acara. */
+export type SoundPack = "elegan" | "meriah" | "boom";
+
 export type Settings = {
   /** Kosong = 1920×1080 (16:9). */
   led?: LedSettings;
@@ -119,6 +122,8 @@ export type Settings = {
   /** Undian: "auto" (ikut tempo) atau "manual" (maju per aba-aba MC, langkahnya sesuai gaya). Kosong = auto. */
   drawMode?: "auto" | "manual";
   sound: boolean;
+  /** Paket suara (kosong = elegan). */
+  soundPack?: SoundPack;
   /** Volume suara 0..1 (kosong = 0,8). */
   volume?: number;
   /** Objek di layar per adegan (kosong = podium bertingkat & balon). */
