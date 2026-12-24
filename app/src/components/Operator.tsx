@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SCENE_LABEL, SCENE_MODE, describeNext, eligible, getDraw, getParticipant, getPrize, manualStepLabel, manualSteps, styleOf } from "@/engine/engine";
 import type { ShowState } from "@/engine/types";
 import { downloadBlob } from "@/lib/export";
@@ -21,6 +21,7 @@ import { resetAutoLow, useAutoLow } from "@/lib/perf";
 import { NS, ns } from "@/lib/ns";
 import Link from "next/link";
 import { initials, useAccount } from "@/lib/account";
+import { CLOUD_ON, flushUsage, logUsage } from "@/lib/cloud";
 import { isCustom, warmFonts } from "@/lib/fonts";
 import { Dialog, Logo, useToast } from "./ui";
 import { useOffline, type OfflineStatus } from "@/lib/pwa";
@@ -64,6 +65,22 @@ export function Operator() {
   const [dialog, setDialog] = useState<null | "hangus" | "restart" | "endGladi">(null);
   const [toast, showToast] = useToast();
   const offline = useOffline();
+  const acc = useAccount();
+
+  // Catatan pemakaian (hanya angka, dikirim saat online): undian sungguhan, bukan gladi.
+  const realDraws = state && !state.rehearsal ? state.draws.length : null;
+  const lastDraws = useRef<number | null>(null);
+  useEffect(() => {
+    if (realDraws === null) return;
+    if (lastDraws.current !== null && realDraws > lastDraws.current) logUsage("undian", realDraws - lastDraws.current);
+    lastDraws.current = realDraws;
+  }, [realDraws]);
+  useEffect(() => {
+    if (!CLOUD_ON) return;
+    void flushUsage();
+    window.addEventListener("online", flushUsage);
+    return () => window.removeEventListener("online", flushUsage);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -99,7 +116,8 @@ export function Operator() {
 
   if (role === "checking") return <div className="waiting">Memuat…</div>;
   if (role === "passive") return <OperatorLocked onTakeOver={takeOver} />;
-  if (welcome) return <Welcome onStart={(k) => { start(k); setTab(k === "baru" ? "setup" : "show"); }} onOpen={(s) => { load(s); setTab("show"); }} />;
+  if (CLOUD_ON && !acc) return <LoginGate />;
+  if (welcome) return <Welcome onStart={(k) => { if (k === "baru") logUsage("acara"); start(k); setTab(k === "baru" ? "setup" : "show"); }} onOpen={(s) => { load(s); setTab("show"); }} />;
   if (!state) return <div className="waiting">Memuat…</div>;
   const checks = preflight(state);
   const notStarted = state.draws.length === 0 && (state.scene.kind === "looping" || state.scene.kind === "end");
@@ -433,12 +451,27 @@ function OperatorLocked({ onTakeOver }: { onTakeOver: () => void }) {
   );
 }
 
-/** Tombol akun di bilah atas (pratinjau: belum tersambung ke server). */
+/** Mode akun sungguhan: masuk dulu sekali sebelum setup. Setelah itu show tetap jalan tanpa internet. */
+function LoginGate() {
+  return (
+    <main className="auth">
+      <div className="auth-top"><Logo /></div>
+      <div className="auth-card card col">
+        <div className="h2" style={{ fontSize: 26 }}>Masuk dulu, sekali saja</div>
+        <div className="muted" style={{ lineHeight: 1.6 }}>Pakai Google atau tautan lewat email, tanpa password. Setelah masuk, aplikasi tetap jalan tanpa internet saat acara.</div>
+        <Link prefetch={false} href="/masuk/" className="btn b-pri btn-block">Masuk atau daftar</Link>
+        <div className="small muted">Data peserta undian tidak pernah dikirim ke server.</div>
+      </div>
+    </main>
+  );
+}
+
+/** Tombol akun di bilah atas. */
 function AccountChip() {
   const acc = useAccount();
   return acc ? (
-    <Link prefetch={false} href="/akun/" className="acc-chip" title="Akun (pratinjau)"><i>{initials(acc.name)}</i><span className="acc-name">{acc.name.split(" ")[0]}</span></Link>
+    <Link prefetch={false} href="/akun/" className="acc-chip" title={CLOUD_ON ? "Akun" : "Akun (pratinjau)"}><i>{initials(acc.name)}</i><span className="acc-name">{acc.name.split(" ")[0]}</span></Link>
   ) : (
-    <Link prefetch={false} href="/masuk/" className="acc-chip guest" title="Masuk atau daftar (pratinjau)">Masuk</Link>
+    <Link prefetch={false} href="/masuk/" className="acc-chip guest" title={CLOUD_ON ? "Masuk atau daftar" : "Masuk atau daftar (pratinjau)"}>Masuk</Link>
   );
 }

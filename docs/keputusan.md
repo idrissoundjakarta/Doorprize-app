@@ -251,3 +251,4 @@ Sebelum brainstorming, sempat dibuat prototipe satu file HTML. Kalau saya upload
     - Layar hadiah sekarang ikut berbunyi (singkat & pelan supaya tidak menabrak MC).
     - Offline: paket yang dipilih diunduh & disimpan otomatis dari jendela operator (±1 MB per paket, tidak memperberat kunjungan pertama). Kalau file belum sempat tersimpan, bunyi lama yang dibuat lewat kode dipakai sebagai cadangan, jadi show tidak pernah senyap.
     - Keras ketiga paket disamakan supaya ganti paket tidak bikin volume melonjak.
+19. Kerangka akun Supabase (24 Des 2026) — sudah di kode, **belum aktif** (menunggu akses project Supabase, Google OAuth, dan pengirim email). Selama kunci kosong, aplikasi tetap mode pratinjau. Panduan pemasangan & cara kerjanya: [`docs/akun-supabase.md`](akun-supabase.md).

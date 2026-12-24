@@ -43,12 +43,18 @@ jobs:
         run: npm ci && npx vitest run && npm run build
         env:
           NEXT_BASE_PATH: /${{ github.event.repository.name }}
+          # Kunci akun (Supabase). Kosong = mode pratinjau. Diisi di Settings → Secrets → Actions.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       - name: Build versi uji (staging)
         working-directory: staging/app
         run: npm ci && npx vitest run && npm run build
         env:
           NEXT_BASE_PATH: /${{ github.event.repository.name }}/staging
           NEXT_PUBLIC_APP_NS: staging
+          # Staging bisa memakai project Supabase sendiri; kalau kosong, pakai project utama.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL_STAGING || secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY_STAGING || secrets.SUPABASE_ANON_KEY }}
       - name: Gabungkan (staging di subfolder /staging)
         run: |
           mkdir -p main/app/out/staging

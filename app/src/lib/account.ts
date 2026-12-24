@@ -4,11 +4,15 @@ import { useSyncExternalStore } from "react";
 import { ns } from "./ns";
 
 /**
- * Akun penyelenggara — TAHAP TAMPILAN (pratinjau).
- * Belum tersambung ke server (Supabase menyusul). Data akun disimpan di perangkat ini saja
- * supaya alur & tampilannya bisa dicoba. Data peserta undian TIDAK PERNAH masuk ke akun/server.
+ * Akun penyelenggara.
+ * - Mode pratinjau (kunci Supabase belum diisi): data akun hanya di perangkat ini, untuk mencoba alurnya.
+ * - Mode sungguhan (lib/cloud.ts): data akun ada di server; salinannya disimpan di sini supaya show
+ *   tetap jalan tanpa internet setelah masuk sekali.
+ * Data peserta undian TIDAK PERNAH masuk ke akun/server.
  */
 export type Account = {
+  /** Id akun di server (kosong di mode pratinjau). */
+  id?: string;
   name: string;
   email: string;
   company: string;
@@ -29,7 +33,9 @@ let cache: Account | null | undefined;
 function read(): Account | null {
   if (cache !== undefined) return cache;
   try {
-    cache = JSON.parse(localStorage.getItem(KEY) ?? "null") as Account | null;
+    const a = JSON.parse(localStorage.getItem(KEY) ?? "null") as Account | null;
+    // Mode akun sungguhan: akun pratinjau lama (tanpa id server) tidak dihitung sudah masuk.
+    cache = a && (a.id || !process.env.NEXT_PUBLIC_SUPABASE_URL) ? a : null;
   } catch {
     cache = null;
   }

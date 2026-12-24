@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EVENT_TYPES, ROLES, initials, isEmail, saveAccount, useAccount, type Account } from "@/lib/account";
 import { loadShow } from "@/lib/storage";
+import { CLOUD_ON, deleteAccount, handleCallback, saveProfile, sendMagicLink, signInGoogle, signOut, unsubscribe, usageThisMonth } from "@/lib/cloud";
 import { Dialog, Logo, Toggle } from "./ui";
 
 /** Penanda halaman akun masih pratinjau (belum tersambung ke server). */
 export function PreviewBanner() {
+  if (CLOUD_ON) return null;
   return (
     <div className="auth-banner">
       <b>Pratinjau tampilan</b> · Belum tersambung ke server. Data akun hanya disimpan di perangkat ini untuk mencoba alurnya.
@@ -38,11 +40,60 @@ export function MasukPage() {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(CLOUD_ON);
+  const [err, setErr] = useState("");
+  const [googleName, setGoogleName] = useState("");
   const emailOk = isEmail(email);
 
-  const sendLink = () => {
+  // Mode sungguhan: kembali dari tautan email / Google → tukar kode jadi sesi.
+  useEffect(() => {
+    if (!CLOUD_ON) return;
+    void handleCallback()
+      .then((r) => {
+        if (r.kind === "ok") {
+          saveAccount(r.account);
+          location.assign(new URL("../", location.href).toString());
+          return;
+        }
+        if (r.kind === "baru") {
+          setEmail(r.email);
+          setGoogleName(r.name);
+          setStep("daftar");
+        }
+        if (r.kind === "error") setErr(r.message);
+        setBusy(false);
+      })
+      .catch((e: Error) => {
+        setErr(e.message);
+        setBusy(false);
+      });
+  }, []);
+
+  const sendLink = async () => {
     setTouched(true);
-    if (emailOk) setStep("cek");
+    if (!emailOk) return;
+    if (!CLOUD_ON) return setStep("cek");
+    setBusy(true);
+    setErr("");
+    try {
+      await sendMagicLink(email);
+      setStep("cek");
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const google = async () => {
+    if (!CLOUD_ON) return setStep("daftar");
+    setBusy(true);
+    setErr("");
+    try {
+      await signInGoogle(); // pindah ke halaman Google
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
   };
   // Demo: membuka tautan dari email. Akun yang sudah ada → langsung masuk; baru → isi data.
   const openLink = () => {
@@ -61,9 +112,10 @@ export function MasukPage() {
             <input className="field" type="email" inputMode="email" autoComplete="email" placeholder="nama@perusahaan.co.id" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendLink()} autoFocus />
             {touched && !emailOk && <span className="small" style={{ color: "var(--dng-t)" }}>Format email belum benar</span>}
           </label>
-          <button className="btn b-pri btn-block" onClick={sendLink}>Kirim tautan masuk</button>
+          {err && <div className="small" style={{ color: "var(--dng-t)" }}>{err}</div>}
+          <button className="btn b-pri btn-block" onClick={() => void sendLink()} disabled={busy}>{busy ? "Memproses…" : "Kirim tautan masuk"}</button>
           <div className="auth-or"><span>atau</span></div>
-          <button className="btn b-sec btn-block" onClick={() => setStep("daftar")}>
+          <button className="btn b-sec btn-block" onClick={() => void google()} disabled={busy}>
             <GoogleIcon /> Lanjut dengan Google
           </button>
           <div className="small muted" style={{ textAlign: "center" }}>Belum punya akun? Masukkan email di atas, akun dibuat otomatis.</div>
@@ -77,22 +129,26 @@ export function MasukPage() {
           <div className="muted" style={{ lineHeight: 1.6, textAlign: "center" }}>
             Kami mengirim tautan masuk ke <b style={{ color: "var(--ink)" }}>{email}</b>. Klik tautan itu untuk melanjutkan. Tautan berlaku 15 menit.
           </div>
-          <button className="btn b-pri btn-block" onClick={openLink}>Buka tautan masuk <span className="small" style={{ opacity: 0.7 }}>(simulasi)</span></button>
+          {!CLOUD_ON && <button className="btn b-pri btn-block" onClick={openLink}>Buka tautan masuk <span className="small" style={{ opacity: 0.7 }}>(simulasi)</span></button>}
+          {CLOUD_ON && <div className="small muted" style={{ textAlign: "center" }}>Buka tautan di <b>browser yang sama</b> dengan halaman ini.</div>}
+          {err && <div className="small" style={{ color: "var(--dng-t)", textAlign: "center" }}>{err}</div>}
           <div className="row" style={{ justifyContent: "center", gap: 16 }}>
             <button className="link small" onClick={() => setStep("email")}>Ganti email</button>
-            <button className="link small" onClick={() => undefined}>Kirim ulang</button>
+            <button className="link small" disabled={busy} onClick={() => void sendLink()}>{busy ? "Mengirim…" : "Kirim ulang"}</button>
           </div>
           <div className="small muted" style={{ textAlign: "center" }}>Tidak ada di kotak masuk? Cek folder Spam atau Promosi.</div>
         </>
       )}
 
-      {step === "daftar" && <DaftarForm initialEmail={email} />}
+      {step === "daftar" && <DaftarForm initialEmail={email} initialName={googleName} />}
     </AuthShell>
   );
 }
 
-function DaftarForm({ initialEmail }: { initialEmail: string }) {
-  const [f, setF] = useState({ name: "", email: initialEmail, company: "", role: "", eventTypes: [] as string[], promo: false, agree: false });
+function DaftarForm({ initialEmail, initialName = "" }: { initialEmail: string; initialName?: string }) {
+  const [busy, setBusy] = useState(false);
+  const [serverErr, setServerErr] = useState("");
+  const [f, setF] = useState({ name: initialName, email: initialEmail, company: "", role: "", eventTypes: [] as string[], promo: false, agree: false });
   const [tried, setTried] = useState(false);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const missing = {
@@ -103,11 +159,21 @@ function DaftarForm({ initialEmail }: { initialEmail: string }) {
     agree: !f.agree,
   };
   const ok = !Object.values(missing).some(Boolean);
-  const submit = () => {
+  const submit = async () => {
     setTried(true);
     if (!ok) return;
     const acc: Account = { name: f.name.trim(), email: f.email.trim(), company: f.company.trim(), role: f.role, eventTypes: f.eventTypes, promo: f.promo, createdAt: Date.now() };
-    saveAccount(acc);
+    if (CLOUD_ON) {
+      setBusy(true);
+      setServerErr("");
+      try {
+        saveAccount(await saveProfile({ ...acc, agreedPrivacy: true }));
+      } catch (e) {
+        setServerErr((e as Error).message);
+        setBusy(false);
+        return;
+      }
+    } else saveAccount(acc);
     location.assign(new URL("../akun/?baru=1", location.href).toString());
   };
   const err = (k: keyof typeof missing, msg: string) => tried && missing[k] && <span className="small" style={{ color: "var(--dng-t)" }}>{msg}</span>;
@@ -117,7 +183,7 @@ function DaftarForm({ initialEmail }: { initialEmail: string }) {
       <div className="muted" style={{ lineHeight: 1.6 }}>Sekali saja. Dipakai untuk akun dan untuk memahami siapa yang memakai aplikasi ini.</div>
       <div className="grid2">
         <label className="f">Nama lengkap<input className="field" autoComplete="name" placeholder="Rina Paramita" value={f.name} onChange={(e) => set({ name: e.target.value })} />{err("name", "Nama wajib diisi")}</label>
-        <label className="f">Email kerja<input className="field" type="email" autoComplete="email" placeholder="nama@perusahaan.co.id" value={f.email} onChange={(e) => set({ email: e.target.value })} />{err("email", "Format email belum benar")}</label>
+        <label className="f">Email kerja<input className="field" type="email" autoComplete="email" placeholder="nama@perusahaan.co.id" value={f.email} disabled={CLOUD_ON} title={CLOUD_ON ? "Email dipakai untuk masuk" : undefined} onChange={(e) => set({ email: e.target.value })} />{err("email", "Format email belum benar")}</label>
       </div>
       <div className="grid2">
         <label className="f">Perusahaan / instansi<input className="field" autoComplete="organization" placeholder="PT Maju Bersama" value={f.company} onChange={(e) => set({ company: e.target.value })} />{err("company", "Perusahaan wajib diisi")}</label>
@@ -148,7 +214,8 @@ function DaftarForm({ initialEmail }: { initialEmail: string }) {
           <span>Kirimi saya tips acara, info fitur baru, dan promo lewat email. <span className="muted">Opsional · bisa berhenti kapan saja.</span></span>
         </label>
       </div>
-      <button className="btn b-pri btn-block" onClick={submit}>Buat akun</button>
+      {serverErr && <div className="small" style={{ color: "var(--dng-t)" }}>{serverErr}</div>}
+      <button className="btn b-pri btn-block" onClick={() => void submit()} disabled={busy}>{busy ? "Menyimpan…" : "Buat akun"}</button>
     </>
   );
 }
@@ -162,13 +229,53 @@ export function AkunPage() {
   const [dialog, setDialog] = useState<null | "keluar" | "hapus">(null);
   const [fresh, setFresh] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  /** Simpan profil: ke server (mode sungguhan) lalu salinan di perangkat. */
+  const persist = async (a: Account): Promise<boolean> => {
+    if (!CLOUD_ON) {
+      saveAccount(a);
+      return true;
+    }
+    setBusy(true);
+    setErr("");
+    try {
+      saveAccount(await saveProfile(a));
+      return true;
+    } catch (e) {
+      setErr((e as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const leave = async (kind: "keluar" | "hapus") => {
+    if (CLOUD_ON) {
+      setBusy(true);
+      try {
+        await (kind === "hapus" ? deleteAccount() : signOut());
+      } catch (e) {
+        setErr((e as Error).message);
+        setBusy(false);
+        setDialog(null);
+        return;
+      }
+    }
+    saveAccount(null);
+    location.assign(new URL("../", location.href).toString());
+  };
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- baca parameter URL & data perangkat sekali saat dibuka
     setReady(true);
     setFresh(new URLSearchParams(location.search).has("baru"));
-    // Pemakaian bulan ini, dihitung dari acara di perangkat ini (nanti: dari server).
+    // Pemakaian bulan ini: dari server (semua perangkat) bila tersambung; kalau tidak, dari perangkat ini.
+    if (CLOUD_ON)
+      void usageThisMonth().then((u) => {
+        if (u) setUsage(u);
+      });
     void loadShow().then((s) => {
+      if (CLOUD_ON && navigator.onLine) return;
       const now = new Date();
       const thisMonth = (t: number) => {
         const d = new Date(t);
@@ -215,12 +322,12 @@ export function AkunPage() {
         </div>
 
         <div className="card col">
-          <div className="row"><div className="lbl">Pemakaian · {month}</div><span className="small muted right">dihitung dari perangkat ini (pratinjau)</span></div>
+          <div className="row"><div className="lbl">Pemakaian · {month}</div><span className="small muted right">{CLOUD_ON ? "dari semua perangkat akun ini" : "dihitung dari perangkat ini (pratinjau)"}</span></div>
           <div className="akun-stats">
             <div><b>{usage?.events ?? "–"}</b><span>acara dibuat</span></div>
             <div><b>{usage?.draws ?? "–"}</b><span>undian dijalankan</span></div>
           </div>
-          <div className="small muted">Nanti dihitung dari semua perangkat yang memakai akun ini. Yang dicatat hanya jumlah, bukan nama atau nomor peserta.</div>
+          <div className="small muted">{CLOUD_ON ? "" : "Nanti dihitung dari semua perangkat yang memakai akun ini. "}Yang dicatat hanya jumlah, bukan nama atau nomor peserta.</div>
         </div>
 
         <div className="card col">
@@ -241,17 +348,18 @@ export function AkunPage() {
             })}
           </div>
           <div className="row" style={{ gap: 10 }}>
-            <button className="btn b-pri" disabled={!edit} onClick={() => { if (edit) saveAccount(edit); setEdit(null); setSaved(true); setTimeout(() => setSaved(false), 2000); }}>Simpan perubahan</button>
+            <button className="btn b-pri" disabled={!edit || busy} onClick={() => void (async () => { if (edit && (await persist(edit))) { setEdit(null); setSaved(true); setTimeout(() => setSaved(false), 2000); } })()}>Simpan perubahan</button>
             {saved && <span className="chip c-go">✓ Tersimpan</span>}
           </div>
         </div>
 
         <div className="card col">
           <div className="lbl">Email</div>
-          <Toggle on={acc.promo} onChange={(v) => saveAccount({ ...acc, promo: v })} label="Terima tips acara, info fitur baru, dan promo" />
+          <Toggle on={acc.promo} onChange={(v) => void persist({ ...acc, promo: v })} label="Terima tips acara, info fitur baru, dan promo" />
           <div className="small muted">{acc.promo ? "Kamu berlangganan. Matikan kapan saja untuk berhenti; email penting soal akun tetap dikirim." : "Kamu tidak berlangganan email promosi. Email penting soal akun (misalnya tautan masuk) tetap dikirim."}</div>
         </div>
 
+        {err && <div className="card small" style={{ color: "var(--dng-t)", padding: 14 }}>{err}</div>}
         <div className="card col">
           <div className="lbl">Privasi & data</div>
           <div className="small muted" style={{ lineHeight: 1.6 }}>
@@ -264,16 +372,50 @@ export function AkunPage() {
         </div>
       </div>
       {dialog === "keluar" && (
-        <Dialog tone="go" icon="→" title="Keluar dari akun?" confirm="Keluar" onCancel={() => setDialog(null)} onConfirm={() => { saveAccount(null); location.assign(new URL("../", location.href).toString()); }}>
+        <Dialog tone="go" icon="→" title="Keluar dari akun?" confirm="Keluar" onCancel={() => setDialog(null)} onConfirm={() => void leave("keluar")}>
           Acara di perangkat ini tetap tersimpan dan tetap bisa dijalankan.
         </Dialog>
       )}
       {dialog === "hapus" && (
-        <Dialog title="Hapus akun?" confirm="Hapus akun" onCancel={() => setDialog(null)} onConfirm={() => { saveAccount(null); location.assign(new URL("../", location.href).toString()); }}>
+        <Dialog title="Hapus akun?" confirm="Hapus akun" onCancel={() => setDialog(null)} onConfirm={() => void leave("hapus")}>
           Data akun & catatan pemakaian dihapus permanen. Acara di perangkat ini tidak ikut terhapus.
         </Dialog>
       )}
     </main>
+  );
+}
+
+// ======================= Berhenti email promosi (tautan di email) =======================
+export function BerhentiPage() {
+  const [st, setSt] = useState<"proses" | "ok" | "gagal">("proses");
+  useEffect(() => {
+    const t = new URLSearchParams(location.search).get("t") ?? "";
+    if (!CLOUD_ON || !t) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hasil langsung bila tautan tidak lengkap
+      setSt("gagal");
+      return;
+    }
+    void unsubscribe(t)
+      .then((ok) => setSt(ok ? "ok" : "gagal"))
+      .catch(() => setSt("gagal"));
+  }, []);
+  return (
+    <AuthShell>
+      {st === "proses" && <div className="muted">Memproses…</div>}
+      {st === "ok" && (
+        <>
+          <div className="h2" style={{ fontSize: 24 }}>Sudah berhenti berlangganan</div>
+          <div className="muted" style={{ lineHeight: 1.6 }}>Kamu tidak akan menerima email promosi lagi. Email penting soal akun (misalnya tautan masuk) tetap dikirim.</div>
+        </>
+      )}
+      {st === "gagal" && (
+        <>
+          <div className="h2" style={{ fontSize: 24 }}>Tautan tidak berlaku</div>
+          <div className="muted" style={{ lineHeight: 1.6 }}>Masuk ke akun, lalu matikan langganan email di halaman Akun.</div>
+          <Link prefetch={false} href="/masuk/" className="btn b-pri btn-block">Masuk</Link>
+        </>
+      )}
+    </AuthShell>
   );
 }
 
